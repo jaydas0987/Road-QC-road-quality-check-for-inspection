@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RQIS — Driver Tablet</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Noto Sans',Arial,sans-serif;background:#0d1117;color:white;display:flex;flex-direction:column;}
+.top{background:#154B8E;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #F7941D;flex-shrink:0;}
+.top .left .rname{font-size:16px;font-weight:600;}
+.top .left .rsub{font-size:11px;opacity:.8;margin-top:2px;}
+.top .right{display:flex;align-items:center;gap:16px;}
+.gpspill{background:#1a7a3c;border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.gdot{width:7px;height:7px;border-radius:50%;background:#7fffb0;animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.main{flex:1;display:grid;grid-template-columns:1fr 320px;gap:14px;padding:14px;overflow:hidden;}
+/* big instruction */
+.instr{border-radius:12px;border:1px solid #30363d;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;transition:background .4s,border-color .4s;}
+.instr.go{border-color:#1a7a3c;background:#0a1a0d;}
+.instr.slow{border-color:#F7941D;background:#1a1200;}
+.instr.stop{border-color:#c0392b;background:#1a0a0a;}
+.instr.lane{border-color:#154B8E;background:#0a0f1a;}
+.iicon{width:100px;height:100px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:20px;font-size:52px;transition:background .3s,border-color .3s;}
+.iicon.go{background:rgba(26,122,60,.2);border:3px solid #1a7a3c;}
+.iicon.slow{background:rgba(247,148,29,.2);border:3px solid #F7941D;}
+.iicon.stop{background:rgba(192,57,43,.2);border:3px solid #c0392b;}
+.iicon.lane{background:rgba(21,75,142,.2);border:3px solid #154B8E;}
+.imain{font-size:36px;font-weight:700;margin-bottom:12px;line-height:1.1;transition:color .3s;}
+.isub{font-size:16px;color:rgba(255,255,255,.65);line-height:1.5;max-width:400px;}
+.spddisplay{margin-top:24px;display:flex;align-items:baseline;gap:6px;}
+.spdbig{font-size:80px;font-weight:700;line-height:1;transition:color .3s;}
+.spdunit{font-size:20px;color:rgba(255,255,255,.4);}
+/* right panel */
+.rpanel{display:flex;flex-direction:column;gap:12px;overflow:hidden;}
+.box{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;}
+.blbl{font-size:11px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+.livespd{font-size:48px;font-weight:700;line-height:1;text-align:center;transition:color .3s;}
+.liveunit{font-size:13px;color:rgba(255,255,255,.4);text-align:center;}
+.status{font-size:12px;margin-top:6px;padding:4px 12px;border-radius:12px;display:inline-block;}
+.sok{background:rgba(26,122,60,.25);color:#51cf66;}
+.swarn{background:rgba(247,148,29,.25);color:#F7941D;}
+.sover{background:rgba(192,57,43,.25);color:#ff6b6b;}
+.prow{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.plbl{font-size:13px;color:rgba(255,255,255,.65);}
+.pval{font-size:14px;font-weight:600;color:white;}
+.pbar{height:5px;background:#30363d;border-radius:3px;margin-bottom:8px;overflow:hidden;}
+.pfill{height:100%;background:#154B8E;border-radius:3px;transition:width 1s;}
+.upitem{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #21262d;}
+.upitem:last-child{border-bottom:none;}
+.updist{font-size:11px;font-weight:600;color:rgba(255,255,255,.45);min-width:38px;text-align:right;}
+.upico{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.upt{font-size:13px;font-weight:500;color:white;}
+.ups{font-size:11px;color:rgba(255,255,255,.4);margin-top:1px;}
+/* bottom */
+.bottom{background:#161b22;border-top:1px solid #30363d;padding:10px 24px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;flex-shrink:0;}
+.bstat{text-align:center;}
+.bstat .v{font-size:22px;font-weight:700;color:white;}
+.bstat .l{font-size:10px;color:rgba(255,255,255,.35);margin-top:2px;}
+/* warning flash */
+@keyframes flash{0%,100%{opacity:1}50%{opacity:.3}}
+.flash{animation:flash .5s infinite;}
+/* countdown bar */
+.countdown{height:4px;background:#30363d;position:relative;overflow:hidden;}
+.countdown-fill{height:100%;background:#154B8E;transition:width linear;}
+/* back link */
+.backlink{color:#aad4ff;text-decoration:none;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="left">
+    <div class="rname">NH-48 Surat Bypass — Lap <span id="lapNum">1</span> / 3</div>
+    <div class="rsub">Inspector: Sh. Ramesh Sharma · Session: INS-20240317-447 &nbsp;|&nbsp; <a href="index.html" class="backlink">← Back to Menu</a></div>
+  </div>
+  <div class="right">
+    <div class="gpspill"><div class="gdot"></div> GPS Active</div>
+    <div style="font-size:13px;color:rgba(255,255,255,.8)">📷 Dashcam: Recording</div>
+    <div id="clock" style="font-size:20px;font-weight:700;">10:34 AM</div>
+  </div>
+</div>
+<div class="countdown"><div class="countdown-fill" id="cdfill" style="width:100%"></div></div>
+
+<div class="main">
+  <!-- Big instruction -->
+  <div class="instr go" id="instrPanel">
+    <div class="iicon go" id="instrIcon">🚗</div>
+    <div class="imain" id="instrMain" style="color:#51cf66">MAINTAIN SPEED</div>
+    <div class="isub" id="instrSub">Drive steadily. Accelerometer is recording road roughness data. Keep a smooth, consistent speed.</div>
+    <div class="spddisplay">
+      <div class="spdbig" id="instrSpd" style="color:#F7941D">40–50</div>
+      <div class="spdunit">km/h</div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="rpanel">
+    <div class="box" style="text-align:center">
+      <div class="blbl">Current Speed</div>
+      <div class="livespd" id="liveSpd" style="color:white">43</div>
+      <div class="liveunit">km/h</div>
+      <div class="status sok" id="spdStatus">✓ Within range</div>
+    </div>
+    <div class="box">
+      <div class="blbl">Progress</div>
+      <div class="prow"><span class="plbl">Distance covered</span><span class="pval" id="distVal">0.0 / 18 km</span></div>
+      <div class="pbar"><div class="pfill" id="distBar" style="width:0%"></div></div>
+      <div class="prow"><span class="plbl">Tests completed</span><span class="pval" id="testsVal">0 / 5</span></div>
+      <div class="prow"><span class="plbl">Time elapsed</span><span class="pval" id="timeVal">0 min</span></div>
+    </div>
+    <div class="box" style="flex:1;overflow:hidden">
+      <div class="blbl">Upcoming</div>
+      <div id="upcomingDiv"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom">
+  <div class="bstat"><div class="v" id="bDist">0.0</div><div class="l">km covered</div></div>
+  <div class="bstat"><div class="v" id="bLap">Lap 1</div><div class="l">of 3 laps</div></div>
+  <div class="bstat"><div class="v" id="bTests">0</div><div class="l">tests done</div></div>
+  <div class="bstat"><div class="v" id="bTime">0</div><div class="l">min elapsed</div></div>
+  <div class="bstat"><div class="v">3</div><div class="l">trackers active</div></div>
+</div>
+
+<script>
+// clock
+setInterval(()=>{const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});},1000);
+
+// instruction definitions
+const INSTRS=[
+  {key:'go',icon:'🚗',main:'MAINTAIN SPEED',mc:'#51cf66',sub:'Drive steadily. Accelerometer recording road roughness. Keep smooth, consistent speed.',spd:'40–50',sc:'#F7941D'},
+  {key:'slow',icon:'🐢',main:'REDUCE SPEED',mc:'#F7941D',sub:'Slow down to 20–30 km/h. Low-speed roughness data is being recorded for this segment.',spd:'20–30',sc:'#F7941D'},
+  {key:'fast',icon:'🏎️',main:'INCREASE SPEED',mc:'#51cf66',sub:'Increase to 60–70 km/h. High-speed surface quality test in progress.',spd:'60–70',sc:'#51cf66'},
+  {key:'lane',icon:'↔️',main:'CHANGE TO LANE 2',mc:'#74b9ff',sub:'Move safely to the right lane when clear. Dashcam will record lane 2 surface.',spd:'40–50',sc:'#F7941D'},
+  {key:'return',icon:'↩️',main:'RETURN TO LANE 1',mc:'#74b9ff',sub:'Move back to left lane. Right lane inspection complete.',spd:'40–50',sc:'#F7941D'},
+  {key:'stop',icon:'⛔',main:'STOP VEHICLE',mc:'#ff6b6b',sub:'Come to a complete stop at the marked location. Inspector must exit vehicle for hammer test.',spd:'0',sc:'#ff6b6b'},
+];
+
+// randomised queue
+let queue=[];
+let qi=0;
+function buildQueue(){
+  // ensure stops are spread, not consecutive
+  const base=[0,2,1,5,3,0,5,2,4,1,5,0,2,0,1];
+  queue=base.map(i=>INSTRS[i]);
+}
+
+function applyInstr(instr){
+  const p=document.getElementById('instrPanel');
+  p.className='instr '+instr.key;
+  const icon=document.getElementById('instrIcon');
+  icon.className='iicon '+instr.key;
+  icon.textContent=instr.icon;
+  document.getElementById('instrMain').textContent=instr.main;
+  document.getElementById('instrMain').style.color=instr.mc;
+  document.getElementById('instrSub').textContent=instr.sub;
+  document.getElementById('instrSpd').textContent=instr.spd;
+  document.getElementById('instrSpd').style.color=instr.sc;
+  // update live speed target
+  if(instr.spd==='0') targetSpd=0;
+  else{const p=instr.spd.match(/\d+/g);targetSpd=p?parseInt(p[0])+5:40;}
+  renderUpcoming();
+  startCountdown();
+}
+
+function renderUpcoming(){
+  const next=queue.slice(qi+1,qi+4);
+  const dists=['~500 m','~1.8 km','~3.2 km'];
+  const ibg=['rgba(192,57,43,.2)','rgba(247,148,29,.2)','rgba(21,75,142,.2)'];
+  document.getElementById('upcomingDiv').innerHTML=next.map((ins,i)=>`
+    <div class="upitem">
+      <div class="updist">${dists[i]}</div>
+      <div class="upico" style="background:${ibg[i]}">${ins.icon}</div>
+      <div><div class="upt">${ins.main}</div><div class="ups">${ins.sub.substring(0,45)}...</div></div>
+    </div>`).join('');
+}
+
+// countdown bar
+let cdInterval=null;
+let cdDuration=0;
+function startCountdown(){
+  clearInterval(cdInterval);
+  // random interval 15-30 seconds
+  cdDuration=15000+Math.random()*15000;
+  const fill=document.getElementById('cdfill');
+  fill.style.transition='none';fill.style.width='100%';
+  setTimeout(()=>{fill.style.transition=`width ${cdDuration}ms linear`;fill.style.width='0%';},50);
+  cdInterval=setTimeout(()=>{
+    qi=(qi+1)%queue.length;
+    applyInstr(queue[qi]);
+  },cdDuration);
+}
+
+// live speed simulation
+let liveSpd=0;
+let targetSpd=45;
+let elapsed=0;
+let distKm=0;
+let testsCount=0;
+
+setInterval(()=>{
+  liveSpd+=(targetSpd-liveSpd)*0.1+(Math.random()-0.5)*2;
+  liveSpd=Math.max(0,Math.min(90,liveSpd));
+  const rounded=Math.round(liveSpd);
+  document.getElementById('liveSpd').textContent=rounded;
+  // status
+  const st=document.getElementById('spdStatus');
+  const instr=queue[qi];
+  let range=[0,999];
+  if(instr.spd!=='0'){const p=instr.spd.match(/\d+/g);if(p&&p.length>=2)range=[parseInt(p[0]),parseInt(p[1])];}
+  else range=[0,5];
+  if(rounded>=range[0]-5&&rounded<=range[1]+5){st.className='status sok';st.textContent='✓ Within range';}
+  else if(rounded>range[1]+5){st.className='status sover';st.textContent='⚠ Over speed limit';}
+  else{st.className='status swarn';st.textContent='↑ Increase speed';}
+  document.getElementById('liveSpd').style.color=st.classList.contains('sover')?'#ff6b6b':st.classList.contains('swarn')?'#F7941D':'white';
+},200);
+
+setInterval(()=>{
+  elapsed++;
+  distKm+=liveSpd/3600;
+  if(queue[qi]&&queue[qi].key==='stop'&&testsCount<5&&Math.random()<0.002){testsCount++;document.getElementById('testsVal').textContent=testsCount+' / 5';document.getElementById('bTests').textContent=testsCount;}
+  const pct=Math.min(100,(distKm/18)*100).toFixed(1);
+  document.getElementById('distVal').textContent=distKm.toFixed(1)+' / 18 km';
+  document.getElementById('distBar').style.width=pct+'%';
+  document.getElementById('timeVal').textContent=Math.floor(elapsed/60)+' min';
+  document.getElementById('bDist').textContent=distKm.toFixed(1);
+  document.getElementById('bTime').textContent=Math.floor(elapsed/60);
+  const lap=distKm<6?1:distKm<12?2:3;
+  document.getElementById('bLap').textContent='Lap '+lap;
+  document.getElementById('lapNum').textContent=lap;
+},1000);
+
+// init
+buildQueue();
+applyInstr(queue[0]);
+</script>
+</body>
+</html>

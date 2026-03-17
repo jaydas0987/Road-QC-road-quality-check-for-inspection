@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RQIS — AI Road Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans',Arial,sans-serif;background:#e8edf2;display:flex;justify-content:center;padding:20px 0;min-height:100vh;}
+.phone{width:375px;min-height:780px;background:#f5f7fa;border-radius:40px;box-shadow:0 8px 40px rgba(0,0,0,0.2),0 0 0 8px #1a1a1a;overflow:hidden;display:flex;flex-direction:column;}
+.sbar{background:#154B8E;padding:10px 20px 6px;display:flex;justify-content:space-between;font-size:11px;color:white;font-weight:500;flex-shrink:0;}
+.hdr{background:#154B8E;padding:10px 16px 12px;border-bottom:3px solid #F7941D;flex-shrink:0;}
+.hdr .t{font-size:14px;font-weight:600;color:white;}
+.hdr .s{font-size:10px;color:rgba(255,255,255,.75);margin-top:1px;}
+.scroll{flex:1;overflow-y:auto;padding:16px;}
+.bot{background:white;border-top:1px solid #dde2e8;padding:8px 16px;font-size:11px;color:#888;text-align:center;flex-shrink:0;}
+
+/* shared */
+.slbl{font-size:12px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;}
+.btn{width:100%;border:none;border-radius:6px;padding:13px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.bp{background:#154B8E;color:white;} .bp:disabled{background:#9aabbd;cursor:not-allowed;}
+.bs{background:white;border:1px solid #154B8E;color:#154B8E;margin-top:10px;}
+.msg{font-size:12px;padding:8px 10px;border-radius:4px;line-height:1.5;margin-bottom:10px;}
+.mi{background:#e8f0fb;color:#154B8E;border-left:3px solid #154B8E;}
+.ms{background:#e8f9f0;color:#1a6b3a;border-left:3px solid #2e8b57;}
+.mw{background:#fff8e8;color:#7a4f00;border-left:3px solid #F7941D;}
+.me{background:#fde8e8;color:#8b0000;border-left:3px solid #c0392b;}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+.bdone{background:#e8f9f0;color:#1a6b3a;}
+.bfail{background:#fde8e8;color:#8b0000;}
+.bwarn{background:#fff3e0;color:#c05000;}
+
+/* model loading bar */
+.model-bar{background:white;border:1px solid #dde2e8;border-radius:8px;padding:14px;margin-bottom:14px;}
+.model-bar h4{font-size:13px;font-weight:600;color:#154B8E;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.prog-track{height:8px;background:#eef1f4;border-radius:4px;overflow:hidden;margin-bottom:6px;}
+.prog-fill{height:100%;background:#154B8E;border-radius:4px;transition:width .4s;}
+.prog-lbl{font-size:11px;color:#888;}
+
+/* upload */
+.upload-area{border:2px dashed #c8d0da;border-radius:10px;background:white;padding:24px 16px;text-align:center;cursor:pointer;margin-bottom:14px;position:relative;transition:border-color .2s;}
+.upload-area:hover{border-color:#154B8E;}
+.upload-area input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-area svg{color:#154B8E;opacity:.5;margin-bottom:10px;}
+.upload-area strong{display:block;font-size:14px;color:#1a1a1a;margin-bottom:4px;}
+.upload-area p{font-size:12px;color:#888;}
+
+/* camera capture button */
+.cam-row{display:flex;gap:10px;margin-bottom:14px;}
+.bcam{flex:1;background:#1a7a3c;color:white;border:none;border-radius:6px;padding:11px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+.bup{flex:1;background:#154B8E;color:white;border:none;border-radius:6px;padding:11px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;}
+.bup input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+
+/* image + canvas */
+.img-wrap{position:relative;margin-bottom:14px;border-radius:10px;overflow:hidden;background:#1a1a1a;display:none;min-height:40px;}
+.img-wrap img{display:block;width:100%;max-height:260px;object-fit:contain;}
+.img-wrap canvas{position:absolute;top:0;left:0;pointer-events:none;}
+
+/* hidden video for camera */
+#videoEl{display:none;width:100%;border-radius:10px;margin-bottom:14px;}
+
+/* spinner */
+.loading{text-align:center;padding:28px 16px;display:none;}
+.spinner{width:44px;height:44px;border:3px solid #e8edf2;border-top-color:#154B8E;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-steps{font-size:12px;color:#888;line-height:2;}
+.loading-step{display:flex;align-items:center;gap:8px;justify-content:center;}
+.loading-step.done{color:#1a6b3a;}
+.loading-step.active{color:#154B8E;font-weight:600;}
+
+/* results */
+.result-card{background:white;border:1px solid #dde2e8;border-radius:8px;overflow:hidden;margin-bottom:12px;}
+.rc-hdr{background:#f5f7fa;border-bottom:1px solid #dde2e8;padding:10px 14px;font-size:13px;font-weight:600;color:#333;display:flex;justify-content:space-between;align-items:center;}
+.rc-body{padding:14px;}
+
+/* score ring */
+.score-row{display:flex;align-items:center;gap:16px;}
+.ring-wrap{position:relative;width:90px;height:90px;flex-shrink:0;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-num .n{font-size:26px;font-weight:700;line-height:1;}
+.ring-num .l{font-size:10px;color:#888;}
+.verdict-info .v{font-size:15px;font-weight:600;margin-bottom:4px;}
+.verdict-info .d{font-size:12px;color:#666;line-height:1.5;}
+
+/* stats */
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.sbox{background:white;border:1px solid #dde2e8;border-radius:6px;padding:10px 6px;text-align:center;}
+.sbox .v{font-size:20px;font-weight:700;color:#154B8E;}
+.sbox.red .v{color:#c0392b;} .sbox.orange .v{color:#c05000;} .sbox.green .v{color:#1a6b3a;}
+.sbox .l{font-size:10px;color:#888;margin-top:2px;}
+
+/* detection list */
+.det-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eef1f4;}
+.det-row:last-child{border-bottom:none;}
+.det-idx{font-size:11px;font-weight:600;color:#888;min-width:20px;}
+.det-bar-wrap{flex:1;}
+.det-label{font-size:12px;font-weight:600;color:#1a1a1a;margin-bottom:3px;}
+.det-bar{height:7px;background:#eef1f4;border-radius:4px;overflow:hidden;}
+.det-fill{height:100%;border-radius:4px;}
+.det-pct{font-size:12px;font-weight:700;min-width:34px;text-align:right;}
+
+/* heatmap legend */
+.hm-legend{display:flex;gap:10px;font-size:10px;color:#888;margin-top:6px;justify-content:center;}
+.hm-dot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:3px;vertical-align:middle;}
+
+/* segment map */
+.seg-map{display:flex;height:20px;border-radius:4px;overflow:hidden;margin-bottom:6px;}
+.seg{flex:1;transition:flex .5s;}
+
+/* technical details */
+.tech-detail{background:#f8fafc;border-radius:6px;padding:10px 12px;font-size:11px;color:#666;line-height:1.8;margin-top:8px;}
+.tech-detail strong{color:#333;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="sbar"><span id="clk">9:41 AM</span><span>TF.js ● Offline</span></div>
+  <div class="hdr">
+    <div class="t">🤖 AI Road Surface Analysis</div>
+    <div class="s">TensorFlow.js · Runs in browser · No API key needed</div>
+  </div>
+  <div class="scroll">
+
+    <!-- Model loading -->
+    <div class="model-bar" id="modelBar">
+      <h4 id="modelStatus">
+        <div class="spinner" style="width:16px;height:16px;border-width:2px;display:inline-block;margin:0;vertical-align:middle"></div>
+        Loading AI model...
+      </h4>
+      <div class="prog-track"><div class="prog-fill" id="modelProg" style="width:10%"></div></div>
+      <div class="prog-lbl" id="modelLbl">Downloading TensorFlow.js + COCO-SSD model (~2 MB)...</div>
+    </div>
+
+    <!-- Input -->
+    <div id="inputSection" style="display:none">
+      <div class="slbl">Input Road Image</div>
+      <div class="cam-row">
+        <button class="bcam" onclick="openCamera()">📷 Use Camera</button>
+        <div class="bup">
+          <input type="file" accept="image/*" onchange="handleFile(this.files[0])">
+          📁 Upload Photo
+        </div>
+      </div>
+
+      <!-- Camera view -->
+      <video id="videoEl" autoplay playsinline></video>
+      <div id="captureRow" style="display:none;margin-bottom:14px">
+        <button class="btn bp" onclick="captureFromCamera()">📸 Capture This Frame</button>
+        <button class="btn bs" onclick="stopCamera()" style="margin-top:8px">Cancel Camera</button>
+      </div>
+
+      <div class="upload-area" id="uploadArea">
+        <input type="file" accept="image/*" onchange="handleFile(this.files[0])">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M21 19H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2v9a2 2 0 01-2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <strong>Or tap to upload road photo</strong>
+        <p>Dashcam screenshot, site photo, any road image</p>
+      </div>
+
+      <div class="msg mi">
+        Works entirely in your browser — no internet needed after model loads. No data is sent anywhere.
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="img-wrap" id="imgWrap">
+      <img id="previewImg" alt="Road">
+      <canvas id="overlayCanvas"></canvas>
+    </div>
+
+    <!-- Analyse button -->
+    <button class="btn bp" id="analyseBtn" onclick="runAnalysis()" disabled style="margin-bottom:14px;display:none">
+      🔍 Analyse Road Surface →
+    </button>
+
+    <!-- Loading state -->
+    <div class="loading" id="loadingDiv">
+      <div class="spinner"></div>
+      <div class="loading-steps">
+        <div class="loading-step" id="ls1">⏳ Preprocessing image...</div>
+        <div class="loading-step" id="ls2">⏳ Running object detection...</div>
+        <div class="loading-step" id="ls3">⏳ Analysing surface texture...</div>
+        <div class="loading-step" id="ls4">⏳ Computing quality score...</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="resultsDiv" style="display:none">
+
+      <!-- Score -->
+      <div class="result-card">
+        <div class="rc-hdr">
+          <span>Road Quality Score</span>
+          <span class="badge" id="verdictBadge">—</span>
+        </div>
+        <div class="rc-body">
+          <div class="score-row">
+            <div class="ring-wrap">
+              <svg width="90" height="90" viewBox="0 0 90 90">
+                <circle cx="45" cy="45" r="38" fill="none" stroke="#eef1f4" stroke-width="8"/>
+                <circle cx="45" cy="45" r="38" fill="none" stroke="#154B8E" stroke-width="8"
+                  stroke-dasharray="238.8" stroke-dashoffset="238.8" id="scoreArc"
+                  stroke-linecap="round" style="transition:stroke-dashoffset 1.2s ease,stroke 1s"/>
+              </svg>
+              <div class="ring-num">
+                <span class="n" id="scoreNum" style="color:#154B8E">0</span>
+                <span class="l">/ 100</span>
+              </div>
+            </div>
+            <div class="verdict-info">
+              <div class="v" id="verdictText">—</div>
+              <div class="d" id="verdictDetail">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats3">
+        <div class="sbox red"><div class="v" id="stDefects">0</div><div class="l">Defects</div></div>
+        <div class="sbox orange"><div class="v" id="stRoughness">—</div><div class="l">Roughness</div></div>
+        <div class="sbox green"><div class="v" id="stGood">—</div><div class="l">Good area</div></div>
+      </div>
+
+      <!-- Segment quality bar -->
+      <div class="result-card">
+        <div class="rc-hdr">Surface Quality Map</div>
+        <div class="rc-body">
+          <div style="font-size:11px;color:#888;margin-bottom:6px">Road surface divided into 10 segments (left→right)</div>
+          <div class="seg-map" id="segMap"></div>
+          <div class="hm-legend">
+            <span><span class="hm-dot" style="background:#2e8b57"></span>Good</span>
+            <span><span class="hm-dot" style="background:#F7941D"></span>Rough</span>
+            <span><span class="hm-dot" style="background:#c0392b"></span>Defect</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detected objects/defects -->
+      <div class="result-card" id="defectCard">
+        <div class="rc-hdr">
+          <span>Detected Anomalies</span>
+          <span id="defectCount" style="font-size:12px;color:#888">0 found</span>
+        </div>
+        <div class="rc-body" id="defectList"></div>
+      </div>
+
+      <!-- Technical details -->
+      <div class="result-card">
+        <div class="rc-hdr" onclick="toggleTech()" style="cursor:pointer">
+          <span>Technical Analysis</span>
+          <span id="techToggle" style="font-size:11px;color:#888">▼ Show</span>
+        </div>
+        <div id="techDiv" style="display:none;padding:12px 14px">
+          <div class="tech-detail" id="techDetails"></div>
+        </div>
+      </div>
+
+      <div class="msg mi" style="font-size:11px">
+        <strong>Model:</strong> TensorFlow.js COCO-SSD + custom surface variance analysis.<br>
+        In production this would be fine-tuned on Indian road/dashcam imagery for higher accuracy.
+      </div>
+
+      <button class="btn bp" onclick="resetAll()" style="margin-bottom:10px">Analyse Another Image</button>
+      <button class="btn bs" onclick="window.location.href='inspector.html'">← Back to Inspector App</button>
+    </div>
+
+    <div style="height:8px"></div>
+    <a href="index.html" style="display:block;text-align:center;font-size:13px;color:#154B8E;text-decoration:underline;margin-bottom:8px">← Back to Home</a>
+
+  </div>
+  <div class="bot">TensorFlow.js · COCO-SSD · Surface Variance Analysis · Offline</div>
+</div>
+
+<!-- TensorFlow.js and COCO-SSD -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+<script>
+// ── CLOCK ──
+setInterval(()=>{const n=new Date();document.getElementById('clk').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});},1000);
+
+let model = null;
+let currentImg = null;
+let cameraStream = null;
+
+// ── MODEL LOADING ──
+async function loadModel(){
+  try {
+    updateModelProgress(30, 'Loading TensorFlow runtime...');
+    await tf.ready();
+    updateModelProgress(55, 'Downloading COCO-SSD detection model...');
+    model = await cocoSsd.load({base:'lite_mobilenet_v2'});
+    updateModelProgress(100, 'Model ready ✓');
+    document.getElementById('modelStatus').innerHTML = '✅ AI model loaded — ready to analyse';
+    document.getElementById('modelStatus').style.color = '#1a6b3a';
+    document.getElementById('modelProg').style.background = '#2e8b57';
+    document.getElementById('inputSection').style.display = 'block';
+    setTimeout(()=>document.getElementById('modelBar').style.display='none', 1500);
+  } catch(e) {
+    updateModelProgress(100, 'Model load failed — using surface-only analysis');
+    document.getElementById('modelStatus').innerHTML = '⚠ Using surface texture analysis only';
+    document.getElementById('modelProg').style.background = '#F7941D';
+    document.getElementById('inputSection').style.display = 'block';
+  }
+}
+
+function updateModelProgress(pct, lbl){
+  document.getElementById('modelProg').style.width = pct+'%';
+  document.getElementById('modelLbl').textContent = lbl;
+}
+
+// ── FILE INPUT ──
+function handleFile(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => showPreview(e.target.result);
+  reader.readAsDataURL(file);
+}
+
+function showPreview(src){
+  const img = document.getElementById('previewImg');
+  img.src = src;
+  img.onload = () => {
+    document.getElementById('imgWrap').style.display = 'block';
+    document.getElementById('analyseBtn').style.display = 'block';
+    document.getElementById('analyseBtn').disabled = false;
+    document.getElementById('resultsDiv').style.display = 'none';
+    clearCanvas();
+    currentImg = img;
+  };
+}
+
+// ── CAMERA ──
+async function openCamera(){
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const video = document.getElementById('videoEl');
+    video.srcObject = cameraStream;
+    video.style.display = 'block';
+    document.getElementById('captureRow').style.display = 'block';
+    document.getElementById('uploadArea').style.display = 'none';
+  } catch(e){
+    alert('Camera access denied or not available. Please upload a photo instead.');
+  }
+}
+
+function captureFromCamera(){
+  const video = document.getElementById('videoEl');
+  const c = document.createElement('canvas');
+  c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video,0,0);
+  stopCamera();
+  showPreview(c.toDataURL('image/jpeg',0.9));
+}
+
+function stopCamera(){
+  if(cameraStream) cameraStream.getTracks().forEach(t=>t.stop());
+  cameraStream = null;
+  document.getElementById('videoEl').style.display = 'none';
+  document.getElementById('captureRow').style.display = 'none';
+  document.getElementById('uploadArea').style.display = 'block';
+}
+
+// ── ANALYSIS ──
+async function runAnalysis(){
+  if(!currentImg) return;
+  document.getElementById('analyseBtn').style.display = 'none';
+  document.getElementById('resultsDiv').style.display = 'none';
+  document.getElementById('loadingDiv').style.display = 'block';
+  clearCanvas();
+
+  // Step through loading animation
+  await animateStep('ls1', 300);
+  const objDetections = model ? await model.detect(currentImg) : [];
+  await animateStep('ls2', 200);
+  const surfaceData = await analyseSurface(currentImg);
+  await animateStep('ls3', 400);
+  const score = computeScore(objDetections, surfaceData);
+  await animateStep('ls4', 300);
+
+  document.getElementById('loadingDiv').style.display = 'none';
+  drawDetections(objDetections, surfaceData);
+  showResults(objDetections, surfaceData, score);
+}
+
+async function animateStep(id, delay){
+  document.getElementById(id).classList.add('active');
+  document.getElementById(id).textContent = '✓ ' + document.getElementById(id).textContent.replace('⏳ ','').replace('✓ ','');
+  document.getElementById(id).classList.add('done');
+  await new Promise(r=>setTimeout(r, delay));
+}
+
+// ── SURFACE VARIANCE ANALYSIS ──
+// Splits image into a grid, computes local pixel variance per cell
+// High variance = rough/damaged, low variance = smooth
+async function analyseSurface(img){
+  const c = document.createElement('canvas');
+  const W = 320, H = 240;
+  c.width=W; c.height=H;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, W, H);
+  const data = ctx.getImageData(0,0,W,H).data;
+
+  // Focus on lower 60% of image (road surface, not sky)
+  const roadTop = Math.floor(H * 0.35);
+  const COLS = 10, ROWS = 6;
+  const cellW = Math.floor(W/COLS);
+  const cellH = Math.floor((H-roadTop)/ROWS);
+  const cells = [];
+
+  for(let row=0; row<ROWS; row++){
+    for(let col=0; col<COLS; col++){
+      const x0 = col*cellW, y0 = roadTop + row*cellH;
+      const pixels = [];
+      for(let y=y0; y<y0+cellH && y<H; y++){
+        for(let x=x0; x<x0+cellW && x<W; x++){
+          const i=(y*W+x)*4;
+          const gray=(data[i]*0.299 + data[i+1]*0.587 + data[i+2]*0.114);
+          pixels.push(gray);
+        }
+      }
+      const mean = pixels.reduce((a,b)=>a+b,0)/pixels.length;
+      const variance = pixels.reduce((s,p)=>s+(p-mean)**2,0)/pixels.length;
+      cells.push({row,col,variance,mean,x0,y0,w:cellW,h:cellH});
+    }
+  }
+
+  // Normalise variance to 0-1
+  const maxVar = Math.max(...cells.map(c=>c.variance));
+  const minVar = Math.min(...cells.map(c=>c.variance));
+  const range = maxVar-minVar || 1;
+  cells.forEach(c=>{c.normVar=(c.variance-minVar)/range;});
+
+  // Column variance (for the segment map)
+  const colVars = [];
+  for(let col=0; col<COLS; col++){
+    const colCells = cells.filter(c=>c.col===col);
+    colVars.push(colCells.reduce((s,c)=>s+c.normVar,0)/colCells.length);
+  }
+
+  // Overall roughness
+  const avgVar = cells.reduce((s,c)=>s+c.normVar,0)/cells.length;
+  const roughCells = cells.filter(c=>c.normVar>0.6).length;
+  const defectCells = cells.filter(c=>c.normVar>0.8).length;
+
+  return {cells, colVars, avgVar, roughCells, defectCells, totalCells:cells.length, maxVar, minVar};
+}
+
+// ── SCORE COMPUTATION ──
+function computeScore(objDet, surf){
+  // Base score
+  let score = 100;
+  // Penalise based on surface roughness
+  score -= surf.avgVar * 40;
+  // Penalise for defect cells
+  score -= (surf.defectCells / surf.totalCells) * 35;
+  // Penalise for rough cells
+  score -= (surf.roughCells / surf.totalCells) * 15;
+  // Object detections that may indicate road damage
+  objDet.forEach(d=>{
+    if(['car','truck','bus'].includes(d.class)) return; // ignore vehicles
+    score -= d.score * 5; // minor penalty for unusual detections
+  });
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+// ── DRAW DETECTIONS ON CANVAS ──
+function drawDetections(objDet, surf){
+  const img = document.getElementById('previewImg');
+  const canvas = document.getElementById('overlayCanvas');
+  const W = img.clientWidth, H = img.clientHeight;
+  canvas.width = W; canvas.height = H;
+  canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const scaleX = W/320, scaleY = H/240;
+
+  // Draw surface heatmap overlay on high-variance cells
+  surf.cells.forEach(cell=>{
+    if(cell.normVar < 0.5) return;
+    const x = cell.x0 * scaleX, y = cell.y0 * scaleY;
+    const w = cell.w * scaleX, h = cell.h * scaleY;
+    const alpha = (cell.normVar - 0.5) * 0.7;
+    if(cell.normVar > 0.8){
+      ctx.fillStyle = `rgba(192,57,43,${alpha})`;
+      ctx.strokeStyle = '#c0392b';
+    } else {
+      ctx.fillStyle = `rgba(247,148,29,${alpha})`;
+      ctx.strokeStyle = '#F7941D';
+    }
+    ctx.lineWidth = 1;
+    ctx.fillRect(x,y,w,h);
+    ctx.strokeRect(x,y,w,h);
+  });
+
+  // Draw object detection boxes (filter to potentially road-relevant)
+  const roadObjs = objDet.filter(d=>!['person','car','truck','bus','motorcycle','bicycle'].includes(d.class));
+  roadObjs.forEach(d=>{
+    const [bx,by,bw,bh] = d.bbox;
+    const x=bx*scaleX, y=by*scaleY, w=bw*scaleX, h=bh*scaleY;
+    ctx.strokeStyle = '#154B8E'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle = 'rgba(21,75,142,0.15)';
+    ctx.fillRect(x,y,w,h);
+    const label = d.class+' '+(Math.round(d.score*100))+'%';
+    ctx.font = 'bold 11px Arial';
+    const tw = ctx.measureText(label).width+8;
+    ctx.fillStyle = '#154B8E';
+    ctx.fillRect(x, y-18, tw, 18);
+    ctx.fillStyle = 'white';
+    ctx.fillText(label, x+4, y-4);
+  });
+}
+
+// ── SHOW RESULTS ──
+function showResults(objDet, surf, score){
+  document.getElementById('resultsDiv').style.display = 'block';
+
+  // Animate score ring
+  setTimeout(()=>{
+    const arc = document.getElementById('scoreArc');
+    const circ = 238.8;
+    const offset = circ - (score/100)*circ;
+    arc.style.strokeDashoffset = offset;
+    const color = score>=70?'#2e8b57':score>=45?'#F7941D':'#c0392b';
+    arc.style.stroke = color;
+    animateNum('scoreNum', 0, score, color, 1200);
+  }, 100);
+
+  // Verdict
+  let verdict, detail, bclass;
+  if(score>=70){verdict='Good Condition';detail='Road surface meets quality standards. Ready for commissioning.';bclass='bdone';}
+  else if(score>=45){verdict='Needs Attention';detail='Surface defects detected. Contractor should repair before commissioning.';bclass='bwarn';}
+  else{verdict='Failed Inspection';detail='Significant surface damage found. Road does not meet quality standards.';bclass='bfail';}
+  document.getElementById('verdictText').textContent=verdict;
+  document.getElementById('verdictDetail').textContent=detail;
+  document.getElementById('verdictBadge').textContent=verdict;
+  document.getElementById('verdictBadge').className='badge '+bclass;
+
+  // Stats
+  const roughnessPct = Math.round(surf.avgVar*100);
+  const goodPct = Math.round(((surf.totalCells-surf.roughCells)/surf.totalCells)*100);
+  document.getElementById('stDefects').textContent = surf.defectCells;
+  document.getElementById('stRoughness').textContent = roughnessPct+'%';
+  document.getElementById('stGood').textContent = goodPct+'%';
+
+  // Segment map
+  const segMap = document.getElementById('segMap');
+  segMap.innerHTML = surf.colVars.map(v=>{
+    const color = v>0.65?'#c0392b':v>0.4?'#F7941D':'#2e8b57';
+    const flex = 1 + v;
+    return `<div class="seg" style="background:${color};flex:${flex}"></div>`;
+  }).join('');
+
+  // Defect list — combine object detections + high-variance zones
+  const defects = [];
+  objDet.filter(d=>!['person','car','truck','bus','motorcycle','bicycle'].includes(d.class))
+    .forEach(d=>defects.push({label:d.class, conf:Math.round(d.score*100), source:'Object detection'}));
+  if(surf.defectCells>0) defects.push({label:'Surface damage zones', conf:Math.min(95,Math.round(surf.avgVar*120+50)), source:'Pixel variance analysis'});
+  if(surf.roughCells>surf.defectCells) defects.push({label:'Rough surface patches', conf:Math.min(88,Math.round(surf.avgVar*100+40)), source:'Texture analysis'});
+
+  document.getElementById('defectCount').textContent = defects.length+' found';
+  if(defects.length>0){
+    document.getElementById('defectList').innerHTML = defects.map((d,i)=>{
+      const color=d.conf>=75?'#c0392b':d.conf>=55?'#F7941D':'#154B8E';
+      return `<div class="det-row">
+        <div class="det-idx">#${i+1}</div>
+        <div class="det-bar-wrap">
+          <div class="det-label">${d.label}</div>
+          <div style="font-size:10px;color:#aaa;margin-bottom:3px">${d.source}</div>
+          <div class="det-bar"><div class="det-fill" style="width:${d.conf}%;background:${color}"></div></div>
+        </div>
+        <div class="det-pct" style="color:${color}">${d.conf}%</div>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('defectList').innerHTML = '<div style="text-align:center;padding:16px;font-size:13px;color:#1a6b3a">✅ No significant defects detected</div>';
+  }
+
+  // Technical details
+  document.getElementById('techDetails').innerHTML = `
+    <strong>Image analysis stats:</strong><br>
+    Grid: ${surf.totalCells} cells (10×6) · Road region: bottom 65% of image<br>
+    Max local variance: ${surf.maxVar.toFixed(1)} · Min: ${surf.minVar.toFixed(1)}<br>
+    Avg normalised variance: ${(surf.avgVar*100).toFixed(1)}%<br>
+    High-variance cells (>0.6): ${surf.roughCells} (${Math.round(surf.roughCells/surf.totalCells*100)}%)<br>
+    Defect cells (>0.8): ${surf.defectCells} (${Math.round(surf.defectCells/surf.totalCells*100)}%)<br>
+    COCO-SSD detections: ${objDet.length} objects<br>
+    Final quality score: ${score}/100
+  `;
+}
+
+function animateNum(id, from, to, color, duration){
+  const el = document.getElementById(id);
+  el.style.color = color;
+  const start = Date.now();
+  const tick = ()=>{
+    const p = Math.min(1,(Date.now()-start)/duration);
+    el.textContent = Math.round(from + (to-from)*p);
+    if(p<1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function clearCanvas(){
+  const c = document.getElementById('overlayCanvas');
+  c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+
+function toggleTech(){
+  const d = document.getElementById('techDiv');
+  const t = document.getElementById('techToggle');
+  const show = d.style.display==='none';
+  d.style.display = show?'block':'none';
+  t.textContent = show?'▲ Hide':'▼ Show';
+}
+
+function resetAll(){
+  currentImg = null;
+  document.getElementById('imgWrap').style.display = 'none';
+  document.getElementById('analyseBtn').style.display = 'none';
+  document.getElementById('analyseBtn').disabled = true;
+  document.getElementById('resultsDiv').style.display = 'none';
+  document.getElementById('loadingDiv').style.display = 'none';
+  clearCanvas();
+  // reset loading steps
+  ['ls1','ls2','ls3','ls4'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.classList.remove('done','active');
+    const labels=['Preprocessing image...','Running object detection...','Analysing surface texture...','Computing quality score...'];
+    el.textContent='⏳ '+labels[parseInt(id.replace('ls',''))-1];
+  });
+}
+
+// Load model on page load
+loadModel();
+</script>
+</body>
+</html>

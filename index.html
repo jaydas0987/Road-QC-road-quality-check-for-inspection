@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RQIS — Road Quality Inspection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans',Arial,sans-serif;background:#f0f4f8;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{background:#154B8E;color:white;font-size:12px;padding:6px 24px;display:flex;align-items:center;gap:8px;}
+.header{background:white;border-bottom:4px solid #F7941D;padding:16px 24px;display:flex;align-items:center;gap:16px;}
+.emblem{width:60px;height:60px;flex-shrink:0;}
+.header h1{font-size:22px;font-weight:700;color:#154B8E;line-height:1.2;}
+.header p{font-size:13px;color:#666;margin-top:3px;}
+.hero{background:#154B8E;padding:40px 24px;text-align:center;color:white;}
+.hero h2{font-size:28px;font-weight:700;margin-bottom:10px;}
+.hero p{font-size:15px;opacity:.85;max-width:600px;margin:0 auto 24px;line-height:1.6;}
+.hero-badge{display:inline-block;background:rgba(247,148,29,.25);border:1px solid #F7941D;color:#F7941D;border-radius:20px;padding:5px 16px;font-size:12px;font-weight:600;margin-bottom:16px;}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding:32px 24px;max-width:1100px;margin:0 auto;width:100%;}
+.card{background:white;border:1px solid #dde2e8;border-top:4px solid #154B8E;border-radius:6px;padding:24px;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:box-shadow .2s,transform .15s;}
+.card:hover{box-shadow:0 6px 24px rgba(0,0,0,0.1);transform:translateY(-2px);}
+.card.green{border-top-color:#1a7a3c;}
+.card.orange{border-top-color:#F7941D;}
+.card.dark{border-top-color:#333;}
+.card-icon{font-size:32px;margin-bottom:12px;}
+.card h3{font-size:16px;font-weight:600;color:#154B8E;margin-bottom:8px;}
+.card.green h3{color:#1a7a3c;}
+.card.orange h3{color:#c05000;}
+.card.dark h3{color:#333;}
+.card p{font-size:13px;color:#666;line-height:1.6;flex:1;}
+.card-tag{display:inline-block;margin-top:14px;font-size:11px;font-weight:600;padding:3px 12px;border-radius:12px;background:#e8f0fb;color:#154B8E;}
+.card.green .card-tag{background:#e8f5ec;color:#1a7a3c;}
+.card.orange .card-tag{background:#fff3e0;color:#c05000;}
+.card.dark .card-tag{background:#f0f0f0;color:#333;}
+.card-arrow{margin-top:14px;font-size:13px;font-weight:600;color:#154B8E;display:flex;align-items:center;gap:6px;}
+.card.green .card-arrow{color:#1a7a3c;}
+.card.orange .card-arrow{color:#c05000;}
+.how{background:white;border-top:1px solid #dde2e8;padding:32px 24px;}
+.how h2{font-size:18px;font-weight:600;color:#154B8E;margin-bottom:20px;text-align:center;}
+.steps{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:900px;margin:0 auto;}
+.step{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:200px;max-width:280px;}
+.step-num{background:#154B8E;color:white;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+.step-text h4{font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:4px;}
+.step-text p{font-size:12px;color:#666;line-height:1.5;}
+footer{background:#1a1a1a;color:#aaa;text-align:center;font-size:11px;padding:14px;margin-top:auto;line-height:1.8;}
+footer a{color:#ccc;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+  Government of India &nbsp;|&nbsp; Ministry of Road Transport &amp; Highways
+</div>
+<div class="header">
+  <svg class="emblem" viewBox="0 0 60 60" fill="none">
+    <circle cx="30" cy="30" r="28" fill="#154B8E" stroke="#F7941D" stroke-width="2"/>
+    <circle cx="30" cy="30" r="18" fill="none" stroke="white" stroke-width="1.2"/>
+    <circle cx="30" cy="30" r="3.5" fill="white"/>
+    <g stroke="white" stroke-width="0.9">
+      <line x1="30" y1="12" x2="30" y2="17"/><line x1="30" y1="43" x2="30" y2="48"/>
+      <line x1="12" y1="30" x2="17" y2="30"/><line x1="43" y1="30" x2="48" y2="30"/>
+      <line x1="17.8" y1="17.8" x2="21.4" y2="21.4"/><line x1="38.6" y1="38.6" x2="42.2" y2="42.2"/>
+      <line x1="42.2" y1="17.8" x2="38.6" y2="21.4"/><line x1="21.4" y1="38.6" x2="17.8" y2="42.2"/>
+    </g>
+    <text x="30" y="34" text-anchor="middle" font-size="7" fill="white" font-family="Arial" font-weight="bold">GOI</text>
+  </svg>
+  <div>
+    <h1>Road Quality Inspection System (RQIS)</h1>
+    <p>Ministry of Road Transport &amp; Highways &nbsp;·&nbsp; Public Works Department Portal &nbsp;·&nbsp; v1.0 Demo</p>
+  </div>
+</div>
+<div class="hero">
+  <div class="hero-badge">Hackathon Demo Build</div>
+  <h2>Ensuring Road Quality Through Technology</h2>
+  <p>A tamper-proof, sensor-driven system to verify road construction quality before commissioning — removing dependence on manual inspection by lazy or corrupt officials.</p>
+</div>
+<div class="cards">
+  <a class="card" href="inspector.html">
+    <div class="card-icon">📱</div>
+    <h3>Inspector App</h3>
+    <p>Field officer mobile application. Login with OTP + face scan, drive the road with live speed instructions, complete hammer tests, and submit inspection data.</p>
+    <span class="card-tag">Mobile · Field Officer</span>
+    <div class="card-arrow">Open App →</div>
+  </a>
+  <a class="card orange" href="admin.html">
+    <div class="card-icon">🖥️</div>
+    <h3>Admin Dashboard</h3>
+    <p>Government administrator portal. Register roads, assign officers, schedule inspections, and view AI-analyzed results with pass/fail verdicts.</p>
+    <span class="card-tag">Desktop · Admin</span>
+    <div class="card-arrow">Open Dashboard →</div>
+  </a>
+  <a class="card green" href="citizen.html">
+    <div class="card-icon">🌐</div>
+    <h3>Citizen Report Portal</h3>
+    <p>Public road issue reporting. GPS-verified location, live camera only (no gallery), submit evidence of road defects to cross-check with official inspections.</p>
+    <span class="card-tag">Mobile · Public</span>
+    <div class="card-arrow">Open Portal →</div>
+  </a>
+  <a class="card" href="ai-analysis.html" style="border-top-color:#8B008B">
+    <div class="card-icon">🤖</div>
+    <h3 style="color:#6a0dad">AI Defect Detection</h3>
+    <p>Upload a road photo or use sample images. Sends to Roboflow's pothole detection model — draws bounding boxes, confidence scores, and road quality score in real time.</p>
+    <span class="card-tag" style="background:#f3e8ff;color:#6a0dad">Live Model · Roboflow API</span>
+    <div class="card-arrow" style="color:#6a0dad">Try AI Analysis →</div>
+  </a>
+  <a class="card dark" href="tablet.html">
+    <div class="card-icon">📟</div>
+    <h3>Driver Tablet Screen</h3>
+    <p>In-car display for the driver. Large-format visual instructions — speed targets, lane changes, and stop commands — updated dynamically during inspection.</p>
+    <span class="card-tag">Tablet · Driver</span>
+    <div class="card-arrow">Open Tablet View →</div>
+  </a>
+</div>
+<div class="how">
+  <h2>How the System Works</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-text"><h4>Road Registered</h4><p>Admin enters new road GPS coordinates, assigns inspector officer and inspection parameters.</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-text"><h4>Inspector Authenticates</h4><p>Officer logs in via OTP + Aadhaar face scan. Device, face and phone are all verified.</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-text"><h4>Guided Inspection Drive</h4><p>System gives random speed and lane instructions. Inspector cannot predict or manipulate the sequence.</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-text"><h4>Hammer Tests</h4><p>At random GPS stops, inspector performs hammer strike test. Dashcam records all strikes.</p></div></div>
+    <div class="step"><div class="step-num">5</div><div class="step-text"><h4>AI Analysis</h4><p>Dashcam footage + accelerometer data is processed. Road scored per segment, defects flagged.</p></div></div>
+    <div class="step"><div class="step-num">6</div><div class="step-text"><h4>Public Corroboration</h4><p>Citizens can report defects independently. Cross-checked against official inspection data.</p></div></div>
+  </div>
+</div>
+<footer>
+  © 2024 Ministry of Road Transport &amp; Highways, Government of India &nbsp;|&nbsp;
+  <a href="#">Privacy Policy</a> &nbsp;|&nbsp; <a href="#">Terms of Use</a> &nbsp;|&nbsp;
+  Designed &amp; Developed by NIC &nbsp;|&nbsp; RQIS v1.0 Demo
+</footer>
+</body>
+</html>

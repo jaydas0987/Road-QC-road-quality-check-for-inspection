@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RQIS — Inspector App</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans',Arial,sans-serif;background:#e8edf2;display:flex;justify-content:center;padding:20px 0;min-height:100vh;}
+.phone{width:375px;min-height:780px;background:#f5f7fa;border-radius:40px;box-shadow:0 8px 40px rgba(0,0,0,0.2),0 0 0 8px #1a1a1a;overflow:hidden;display:flex;flex-direction:column;position:relative;}
+.status-bar{background:#154B8E;padding:10px 20px 6px;display:flex;justify-content:space-between;font-size:11px;color:white;font-weight:500;flex-shrink:0;}
+.app-header{background:#154B8E;padding:10px 16px 12px;border-bottom:3px solid #F7941D;flex-shrink:0;}
+.app-header .row{display:flex;align-items:center;gap:10px;}
+.app-header .title{font-size:14px;font-weight:600;color:white;flex:1;}
+.app-header .sub{font-size:10px;color:rgba(255,255,255,.75);margin-top:1px;}
+.scroll{flex:1;overflow-y:auto;}
+.pad{padding:16px;}
+.bot{background:white;border-top:1px solid #dde2e8;padding:8px 16px;font-size:11px;color:#888;text-align:center;flex-shrink:0;}
+
+/* screens */
+.scr{display:none;flex-direction:column;height:100%;}
+.scr.on{display:flex;}
+
+/* shared */
+label{display:block;font-size:13px;font-weight:500;color:#333;margin-bottom:5px;}
+.req{color:#c0392b;}
+.field{margin-bottom:14px;}
+.help{font-size:11px;color:#888;margin-top:4px;line-height:1.4;}
+.irow{display:flex;border:1px solid #c8d0da;border-radius:6px;overflow:hidden;background:white;}
+.irow:focus-within{border-color:#154B8E;box-shadow:0 0 0 2px rgba(21,75,142,.12);}
+.irow input{border:none;flex:1;padding:11px 12px;font-size:15px;font-family:inherit;outline:none;}
+.pfx{background:#f0f4f8;border-right:1px solid #c8d0da;padding:11px 12px;font-size:14px;color:#555;font-weight:500;}
+input[type=tel],input[type=text]{width:100%;border:1px solid #c8d0da;border-radius:6px;padding:11px 12px;font-size:14px;font-family:inherit;outline:none;background:white;-webkit-appearance:none;}
+input:focus{border-color:#154B8E;box-shadow:0 0 0 2px rgba(21,75,142,.12);}
+.otp{display:flex;gap:7px;}
+.otp input{flex:1;height:48px;text-align:center;font-size:20px;font-weight:600;padding:0;border:1px solid #c8d0da;border-radius:6px;background:white;outline:none;-webkit-appearance:none;}
+.otp input:focus{border-color:#154B8E;box-shadow:0 0 0 2px rgba(21,75,142,.12);}
+.btn{width:100%;border:none;border-radius:6px;padding:13px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;}
+.bp{background:#154B8E;color:white;} .bp:active{background:#0f3a6e;} .bp:disabled{background:#9aabbd;cursor:not-allowed;}
+.bs{background:white;border:1px solid #154B8E;color:#154B8E;}
+.bg{background:#1a7a3c;color:white;}
+.br{background:#c0392b;color:white;}
+.blink{background:none;border:none;color:#154B8E;font-size:13px;font-family:inherit;text-decoration:underline;cursor:pointer;display:block;text-align:center;margin-top:12px;}
+.getotp{background:#154B8E;color:white;border:none;padding:11px 14px;font-size:13px;font-family:inherit;font-weight:600;cursor:pointer;white-space:nowrap;}
+.getotp:disabled{background:#9aabbd;}
+.msg{font-size:12px;padding:8px 10px;border-radius:4px;line-height:1.5;}
+.mi{background:#e8f0fb;color:#154B8E;border-left:3px solid #154B8E;}
+.ms{background:#e8f9f0;color:#1a6b3a;border-left:3px solid #2e8b57;}
+.mw{background:#fff8e8;color:#7a4f00;border-left:3px solid #F7941D;}
+.me{background:#fde8e8;color:#8b0000;border-left:3px solid #c0392b;}
+.notice{background:#fff8e8;border:1px solid #f0c040;border-left:4px solid #F7941D;border-radius:4px;padding:10px 12px;font-size:12px;color:#5a3e00;line-height:1.6;margin-bottom:14px;}
+.div{border:none;border-top:1px solid #dde2e8;margin:14px 0;}
+.slbl{font-size:12px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;}
+.stitle{font-size:15px;font-weight:600;color:#154B8E;margin-bottom:4px;display:flex;align-items:center;gap:8px;}
+.sbadge{background:#154B8E;color:white;border-radius:50%;width:22px;height:22px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ssub{font-size:12px;color:#666;margin-bottom:14px;}
+
+/* face */
+.face{border:2px dashed #c8d0da;border-radius:8px;padding:28px 16px;text-align:center;background:white;cursor:pointer;}
+.face.ok{border-color:#2e8b57;border-style:solid;background:#f0f9f4;}
+.fcirc{width:72px;height:72px;border-radius:50%;background:#e8eef5;border:2px solid #b0bec5;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
+.fcirc svg{width:38px;height:38px;color:#154B8E;}
+.face strong{font-size:14px;color:#1a1a1a;display:block;margin-bottom:4px;}
+.face p{font-size:12px;color:#666;}
+
+/* success */
+.scheck{width:60px;height:60px;border-radius:50%;background:#e8f9f0;border:2px solid #2e8b57;display:flex;align-items:center;justify-content:center;margin:8px auto 14px;}
+.scheck svg{width:30px;height:30px;color:#2e8b57;}
+.dtable{width:100%;border-collapse:collapse;font-size:13px;border:1px solid #dde2e8;border-radius:6px;overflow:hidden;margin:12px 0;}
+.dtable td{padding:9px 12px;border-bottom:1px solid #eef1f4;}
+.dtable tr:last-child td{border-bottom:none;}
+.dtable td:first-child{background:#f5f7fa;color:#555;font-weight:500;width:44%;}
+
+/* ═══ ROAD GAME ═══ */
+.road-wrap{position:relative;overflow:hidden;background:#4a7c3f;flex-shrink:0;}
+canvas#roadCanvas{display:block;width:100%;}
+
+/* instruction overlay on road */
+.road-instr{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);pointer-events:none;}
+.instr-pill{background:rgba(21,75,142,.92);border-radius:8px;padding:8px 14px;display:flex;align-items:center;gap:10px;}
+.instr-pill.warn{background:rgba(192,57,43,.92);}
+.instr-pill.caution{background:rgba(224,123,0,.92);}
+.instr-pill.ok{background:rgba(26,122,60,.92);}
+.instr-pill .big{font-size:20px;font-weight:700;color:white;white-space:nowrap;}
+.instr-pill .detail{font-size:11px;color:rgba(255,255,255,.85);line-height:1.4;}
+.instr-pill .icon{font-size:22px;flex-shrink:0;}
+
+/* speed card */
+.speed-card{margin:10px 16px 0;border-radius:8px;overflow:hidden;border:1px solid #dde2e8;}
+.speed-hdr{background:#154B8E;color:white;padding:7px 14px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.speed-body{background:white;padding:12px;display:flex;align-items:center;gap:12px;}
+.sdial{width:68px;height:68px;border-radius:50%;border:4px solid #154B8E;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#f0f4fb;transition:border-color .3s;}
+.sdial.red{border-color:#c0392b;}
+.sdial.orange{border-color:#F7941D;}
+.sdial.green{border-color:#1a7a3c;}
+.sdial .num{font-size:18px;font-weight:700;color:#154B8E;line-height:1;transition:color .3s;}
+.sdial.red .num{color:#c0392b;}
+.sdial.orange .num{color:#F7941D;}
+.sdial.green .num{color:#1a7a3c;}
+.sdial .unit{font-size:10px;color:#666;}
+.sinstr{flex:1;}
+.sinstr .main{font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:3px;}
+.sinstr .detail{font-size:12px;color:#666;line-height:1.5;}
+
+/* accel */
+.accel-card{margin:10px 16px 0;background:white;border:1px solid #dde2e8;border-radius:8px;overflow:hidden;}
+.accel-hdr{background:#f5f7fa;border-bottom:1px solid #dde2e8;padding:7px 14px;font-size:12px;font-weight:600;color:#333;display:flex;justify-content:space-between;align-items:center;}
+#aC{display:block;width:100%;height:60px;}
+.accel-leg{display:flex;gap:12px;font-size:10px;color:#888;padding:4px 12px 8px;}
+.adot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px;vertical-align:middle;}
+
+/* stats */
+.stats{display:flex;margin:10px 16px 0;gap:8px;}
+.sbox{flex:1;background:white;border:1px solid #dde2e8;border-radius:6px;padding:9px 6px;text-align:center;}
+.sbox .v{font-size:17px;font-weight:700;color:#154B8E;}
+.sbox .l{font-size:10px;color:#888;margin-top:2px;}
+
+/* upcoming */
+.upcoming{padding:10px 16px 0;}
+.uitem{background:white;border:1px solid #dde2e8;border-left:4px solid #154B8E;border-radius:6px;padding:9px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+.uitem.orange{border-left-color:#F7941D;}
+.uitem.red{border-left-color:#c0392b;}
+.udist{background:#f0f4fb;border:1px solid #dde2e8;border-radius:4px;padding:4px 7px;font-size:11px;font-weight:600;color:#154B8E;white-space:nowrap;flex-shrink:0;text-align:center;}
+.uitem.orange .udist{background:#fff3e0;border-color:#F7941D;color:#c05000;}
+.uitem.red .udist{background:#fde8e8;border-color:#c0392b;color:#8b0000;}
+.utxt .t{font-size:13px;font-weight:600;color:#1a1a1a;}
+.utxt .s{font-size:11px;color:#777;margin-top:2px;}
+
+.actrow{display:flex;gap:10px;padding:10px 16px 14px;}
+.bpause{flex:1;background:white;border:1px solid #154B8E;color:#154B8E;border-radius:6px;padding:11px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;}
+.bview{flex:1;background:#154B8E;border:none;color:white;border-radius:6px;padding:11px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;}
+
+/* ═══ HAMMER MODAL ═══ */
+.modal{display:none;position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-end;justify-content:center;}
+.modal.on{display:flex;}
+.msheet{background:#f5f7fa;border-radius:20px 20px 0 0;width:100%;max-height:92%;overflow-y:auto;padding-bottom:20px;}
+.mhdr{background:#c0392b;padding:12px 16px;border-radius:20px 20px 0 0;border-bottom:3px solid #F7941D;}
+.mhdr .t{font-size:15px;font-weight:600;color:white;}
+.mhdr .s{font-size:11px;color:rgba(255,255,255,.8);margin-top:2px;}
+.mbody{padding:14px;}
+.stopbanner{background:#c0392b;color:white;border-radius:8px;padding:14px;text-align:center;margin-bottom:12px;}
+.stopbanner .big{font-size:22px;font-weight:700;letter-spacing:1px;}
+.stopbanner .sm{font-size:12px;opacity:.9;margin-top:3px;}
+.locbox{background:white;border:1px solid #dde2e8;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.locbox svg{color:#154B8E;flex-shrink:0;}
+.locbox .a{font-size:13px;color:#333;font-weight:500;}
+.locbox .c{font-size:11px;color:#888;margin-top:2px;}
+.instbox{background:#fff8e8;border:1px solid #f0c040;border-left:4px solid #F7941D;border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#5a3e00;line-height:1.7;}
+.instbox ol{padding-left:18px;}
+.instbox li{margin-bottom:3px;}
+.cambox{background:#1a1a1a;border-radius:8px;height:150px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;cursor:pointer;position:relative;overflow:hidden;}
+.cambox svg{color:white;opacity:.6;}
+.cambox p{color:rgba(255,255,255,.7);font-size:13px;}
+.pcnt{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:white;font-size:11px;padding:3px 8px;border-radius:10px;}
+.cbtn{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;background:white;border:3px solid #ccc;cursor:pointer;display:none;}
+.strike-row{display:flex;align-items:center;gap:12px;background:white;border:1px solid #dde2e8;border-radius:8px;padding:12px;margin-bottom:12px;}
+.scircle{width:58px;height:58px;border-radius:50%;border:3px solid #154B8E;background:#f0f4fb;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
+.scircle .n{font-size:24px;font-weight:700;color:#154B8E;line-height:1;}
+.scircle .l{font-size:10px;color:#888;}
+.sbtns{display:flex;gap:8px;margin-top:8px;}
+.bstrike{flex:1;background:#154B8E;color:white;border:none;border-radius:6px;padding:9px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;}
+.bundo{background:white;border:1px solid #c8d0da;color:#555;border-radius:6px;padding:9px 12px;font-size:14px;font-family:inherit;cursor:pointer;}
+.ropts{display:flex;gap:8px;margin-bottom:12px;}
+.rbtn{flex:1;border:2px solid #dde2e8;border-radius:8px;padding:10px 6px;text-align:center;background:white;cursor:pointer;font-family:inherit;}
+.rbtn.sg{border-color:#2e8b57;background:#f0f9f4;}
+.rbtn.sa{border-color:#F7941D;background:#fff8f0;}
+.rbtn.sb{border-color:#c0392b;background:#fdf0f0;}
+.rbtn .ico{font-size:20px;margin-bottom:3px;}
+.rbtn .lbl{font-size:12px;font-weight:600;color:#333;}
+
+/* ═══ RESULTS ═══ */
+.scorecircle{width:88px;height:88px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 12px;border:4px solid;}
+.roadmapwrap{margin-bottom:14px;background:white;border:1px solid #dde2e8;border-radius:8px;overflow:hidden;}
+.rmmhdr{background:#f5f7fa;border-bottom:1px solid #dde2e8;padding:9px 14px;font-size:13px;font-weight:600;color:#333;}
+.deflist{background:white;border:1px solid #dde2e8;border-radius:8px;overflow:hidden;margin-bottom:14px;}
+.defitem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #eef1f4;}
+.defitem:last-child{border-bottom:none;}
+.defkm{font-size:11px;font-weight:600;color:#888;min-width:36px;}
+.defdot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.definfo .n{font-size:13px;font-weight:600;color:#1a1a1a;}
+.definfo .d{font-size:11px;color:#888;margin-top:2px;}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+.bpend{background:#fff3e0;color:#c05000;}
+.bact{background:#e8f0fb;color:#154B8E;}
+.bdone{background:#e8f9f0;color:#1a6b3a;}
+.bfail{background:#fde8e8;color:#8b0000;}
+
+/* gps dot */
+.gpsdot{width:7px;height:7px;border-radius:50%;background:#7fffb0;animation:blink 1s infinite;display:inline-block;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar" id="sbar" style="background:#154B8E"><span id="clock">9:41 AM</span><span><span class="gpsdot"></span> GPS &nbsp;94%</span></div>
+
+  <!-- ═══ LOGIN ═══ -->
+  <div class="scr on" id="scrLogin" style="background:#f5f7fa">
+    <div class="app-header" style="background:#154B8E">
+      <div class="row">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="#1a5ca8" stroke="#F7941D" stroke-width="1.5"/><circle cx="16" cy="16" r="10" fill="none" stroke="white" stroke-width=".8"/><circle cx="16" cy="16" r="2.5" fill="white"/></svg>
+        <div><div class="title">RQIS Inspector</div><div class="sub">Road Quality Inspection System · MoRTH</div></div>
+      </div>
+    </div>
+    <div class="scroll"><div class="pad">
+      <div id="l1">
+        <div class="stitle"><span class="sbadge">1</span> Mobile Verification</div>
+        <div class="ssub">Enter your registered government mobile number</div>
+        <div class="notice">This app is for authorised PWD/NHAI officers only. Unauthorised use is punishable under IT Act 2000.</div>
+        <div class="field">
+          <label>Mobile Number <span class="req">*</span></label>
+          <div class="irow">
+            <span class="pfx">+91</span>
+            <input type="tel" id="lph" maxlength="10" placeholder="10-digit number" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'');document.getElementById('lgotp').disabled=this.value.length!==10">
+            <button class="getotp" id="lgotp" onclick="lSendOtp()" disabled>Get OTP</button>
+          </div>
+          <div class="help">Must match your Department HR / Aadhaar records</div>
+        </div>
+        <div id="lotpblk" style="display:none">
+          <div class="div"></div>
+          <div class="field">
+            <label>Enter OTP <span class="req">*</span></label>
+            <div class="otp">
+              <input type="text" maxlength="1" id="o0" inputmode="numeric" oninput="oi(this,0)" onkeydown="ok(event,0)">
+              <input type="text" maxlength="1" id="o1" inputmode="numeric" oninput="oi(this,1)" onkeydown="ok(event,1)">
+              <input type="text" maxlength="1" id="o2" inputmode="numeric" oninput="oi(this,2)" onkeydown="ok(event,2)">
+              <input type="text" maxlength="1" id="o3" inputmode="numeric" oninput="oi(this,3)" onkeydown="ok(event,3)">
+              <input type="text" maxlength="1" id="o4" inputmode="numeric" oninput="oi(this,4)" onkeydown="ok(event,4)">
+              <input type="text" maxlength="1" id="o5" inputmode="numeric" oninput="oi(this,5)" onkeydown="ok(event,5)">
+            </div>
+            <div class="msg mi" style="margin-top:8px">OTP sent. Valid for 10 minutes.</div>
+          </div>
+        </div>
+        <button class="btn bp" id="lnext" onclick="showL(2)" disabled style="margin-top:4px">Next: Face Verification →</button>
+        <a class="blink" href="index.html">← Back to Home</a>
+      </div>
+      <div id="l2" style="display:none">
+        <div class="stitle"><span class="sbadge">2</span> Face Verification</div>
+        <div class="ssub">Live face scan to confirm your identity</div>
+        <div class="field">
+          <label>Scan Your Face <span class="req">*</span></label>
+          <div class="face" id="facebox" onclick="doScan()">
+            <div class="fcirc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+            <strong id="ftitle">Tap to open camera</strong>
+            <p id="fsub">Live photo only. No gallery upload allowed.</p>
+          </div>
+          <div class="msg" id="fmsg" style="margin-top:8px;display:none"></div>
+        </div>
+        <div class="msg mw" style="display:block;margin-bottom:12px">Stand in good light. Remove sunglasses. Face must match Aadhaar photo.</div>
+        <button class="btn bp" id="lbtn" onclick="lSuccess()" disabled>Complete Login →</button>
+        <button class="blink" onclick="showL(1)">← Back</button>
+      </div>
+      <div id="l3" style="display:none">
+        <div style="text-align:center;margin-bottom:6px">
+          <div class="scheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div style="font-size:16px;font-weight:600;color:#154B8E;margin-bottom:4px">Login Successful</div>
+          <div style="font-size:12px;color:#666">Identity verified. Session active.</div>
+        </div>
+        <table class="dtable">
+          <tr><td>Name</td><td>Sh. Ramesh Sharma</td></tr>
+          <tr><td>Employee ID</td><td>GJ-PWD-2847</td></tr>
+          <tr><td>Department</td><td>PWD, Surat District</td></tr>
+          <tr><td>Device</td><td style="color:#1a6b3a;font-weight:600">✔ Verified</td></tr>
+          <tr><td>Login Time</td><td id="ltime">—</td></tr>
+        </table>
+        <div class="msg ms" style="display:block;margin-bottom:12px">3 roads assigned. Next: Today, 10:30 AM</div>
+        <button class="btn bp" onclick="startSession()">Start Inspection Session →</button>
+      </div>
+    </div></div>
+    <div class="bot">Govt of India · MoRTH · v1.0.2</div>
+  </div>
+
+  <!-- ═══ SESSION ═══ -->
+  <div class="scr" id="scrSession">
+    <div class="app-header" style="background:#154B8E;padding-bottom:10px">
+      <div class="row">
+        <div style="flex:1"><div class="title">Active Inspection</div><div class="sub" id="sesRoad">NH-48 Surat Bypass · Lap 1 of 3</div></div>
+        <div style="background:rgba(255,255,255,.15);border-radius:4px;padding:4px 10px;font-size:11px;color:white;font-weight:600;" id="liveBadge">LIVE</div>
+      </div>
+    </div>
+
+    <!-- ROAD GAME -->
+    <div class="road-wrap" style="height:220px;">
+      <canvas id="roadCanvas" width="375" height="220"></canvas>
+      <div class="road-instr" id="roadInstr">
+        <div class="instr-pill ok" id="instrPill">
+          <span class="icon" id="instrIcon">🚗</span>
+          <div>
+            <div class="big" id="instrBig">40–50 km/h</div>
+            <div class="detail" id="instrDetail">Maintain speed · recording roughness data</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;overflow-y:auto">
+      <!-- speed card -->
+      <div class="speed-card">
+        <div class="speed-hdr">⏱ Current Instruction</div>
+        <div class="speed-body">
+          <div class="sdial" id="sdial"><div class="num" id="sdialNum">40</div><div class="unit">km/h</div></div>
+          <div class="sinstr"><div class="main" id="sinstrMain">Maintain 40–50 km/h</div><div class="detail" id="sinstrDetail">Drive steadily. Accelerometer recording road roughness.</div></div>
+        </div>
+      </div>
+
+      <!-- accelerometer -->
+      <div class="accel-card">
+        <div class="accel-hdr">
+          <span>Live Road Roughness</span>
+          <span style="font-size:11px;color:#1a7a3c;font-weight:600">● <span class="gpsdot"></span> Recording &nbsp;<span id="iriVal">IRI: 2.1</span></span>
+        </div>
+        <canvas id="aC" width="343" height="60"></canvas>
+        <div class="accel-leg">
+          <span><span class="adot" style="background:#2e8b57"></span>Smooth</span>
+          <span><span class="adot" style="background:#F7941D"></span>Rough</span>
+          <span><span class="adot" style="background:#c0392b"></span>Very Rough</span>
+        </div>
+      </div>
+
+      <!-- stats -->
+      <div class="stats">
+        <div class="sbox"><div class="v" id="stDist">0.0</div><div class="l">km covered</div></div>
+        <div class="sbox"><div class="v" id="stSpd">0</div><div class="l">km/h</div></div>
+        <div class="sbox"><div class="v" id="stTime">0</div><div class="l">min elapsed</div></div>
+        <div class="sbox"><div class="v" id="stTests">0</div><div class="l">tests done</div></div>
+      </div>
+
+      <!-- upcoming -->
+      <div class="upcoming">
+        <div class="slbl">Upcoming Instructions</div>
+        <div id="upcomingList"></div>
+      </div>
+
+      <div class="actrow">
+        <button class="bpause" onclick="window.location.href='index.html'">← Menu</button>
+        <button class="bview" onclick="showResults()">View AI Results →</button>
+      </div>
+    </div>
+    <div class="bot">Session: INS-20240317-447 · All 3 trackers active</div>
+
+    <!-- HAMMER MODAL -->
+    <div class="modal" id="hammerModal">
+      <div class="msheet">
+        <div class="mhdr"><div class="t">⛔ Stop — Hammer Test</div><div class="s" id="hLoc">NH-48 Bypass · Km 9.2 · Test <span id="hTestNum">1</span> of 5</div></div>
+        <div class="mbody">
+          <div class="stopbanner"><div class="big">VEHICLE STOPPED</div><div class="sm">GPS confirmed · <span id="hTime">—</span></div></div>
+          <div class="locbox">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <div><div class="a" id="hAddr">NH-48 Bypass, Near Hazira Junction</div><div class="c" id="hCoords">21.1702° N, 72.8311° E · ±3m</div></div>
+          </div>
+          <div class="slbl">Instructions</div>
+          <div class="instbox"><ol><li>Stand in front of vehicle near dashcam</li><li>Open camera and record road surface video</li><li>Strike road firmly with hammer <strong>3 times</strong></li><li>All strikes must be visible in dashcam footage</li><li>Select your observation and submit</li></ol></div>
+          <div class="slbl">Road Surface Camera</div>
+          <div class="cambox" id="hcam" onclick="hCamTap()">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <p id="hcamLbl">Tap to open camera</p>
+            <div class="pcnt" id="hpcnt">0 / 3 photos</div>
+            <div class="cbtn" id="hcapbtn" onclick="hCapture(event)"></div>
+          </div>
+          <div class="slbl">Hammer Strikes</div>
+          <div class="strike-row">
+            <div class="scircle"><div class="n" id="hstrkNum">0</div><div class="l">/ 3</div></div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:600;margin-bottom:3px">Record each strike</div>
+              <div style="font-size:12px;color:#666">All strikes must be captured by dashcam.</div>
+              <div class="sbtns"><button class="bstrike" id="hsbtn" onclick="hAddStrike()">+ Strike</button><button class="bundo" onclick="hUndoStrike()">Undo</button></div>
+            </div>
+          </div>
+          <div class="slbl">Your Observation</div>
+          <div class="ropts">
+            <div class="rbtn" id="hr1" onclick="hPick('good')"><div class="ico">✅</div><div class="lbl">Good</div></div>
+            <div class="rbtn" id="hr2" onclick="hPick('avg')"><div class="ico">⚠️</div><div class="lbl">Average</div></div>
+            <div class="rbtn" id="hr3" onclick="hPick('bad')"><div class="ico">❌</div><div class="lbl">Poor</div></div>
+          </div>
+          <div class="msg ms" id="hsubmsg" style="display:none;margin-bottom:10px">✔ Test recorded. Resuming route.</div>
+          <button class="btn bp" id="hsubbtn" onclick="hSubmit()" disabled style="margin-bottom:8px">Submit Test &amp; Resume →</button>
+          <button class="btn bs" onclick="closeHammer()">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RESULTS ═══ -->
+  <div class="scr" id="scrResults">
+    <div class="app-header" style="background:#154B8E;padding-bottom:10px">
+      <div class="row"><div><div class="title">Inspection Report</div><div class="sub">NH-48 Surat Bypass · AI Analysis Complete</div></div></div>
+    </div>
+    <div class="scroll"><div class="pad">
+      <div style="text-align:center;margin-bottom:14px">
+        <div class="scorecircle" style="border-color:#F7941D;color:#c05000;background:#fff8f0">
+          <div style="font-size:32px;font-weight:700;line-height:1">72</div>
+          <div style="font-size:11px;margin-top:2px">/ 100</div>
+        </div>
+        <div style="font-size:16px;font-weight:600;color:#c05000;margin-bottom:4px">Average Quality</div>
+        <div style="font-size:12px;color:#666">3 laps · 15 hammer tests · 847 dashcam frames analysed</div>
+      </div>
+      <div class="roadmapwrap">
+        <div class="rmmhdr">Road Segment Quality Map — NH-48 (18 km)</div>
+        <div style="padding:12px 14px">
+          <svg width="100%" viewBox="0 0 320 64" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="22" width="320" height="20" rx="4" fill="#e0e0e0"/>
+            <rect x="2" y="22" width="42" height="20" rx="3" fill="#2e8b57" opacity=".85"/>
+            <rect x="46" y="22" width="38" height="20" fill="#2e8b57" opacity=".85"/>
+            <rect x="86" y="22" width="30" height="20" fill="#F7941D" opacity=".85"/>
+            <rect x="118" y="22" width="26" height="20" fill="#c0392b" opacity=".9"/>
+            <rect x="146" y="22" width="42" height="20" fill="#F7941D" opacity=".85"/>
+            <rect x="190" y="22" width="36" height="20" fill="#2e8b57" opacity=".85"/>
+            <rect x="228" y="22" width="28" height="20" fill="#c0392b" opacity=".9"/>
+            <rect x="258" y="22" width="30" height="20" fill="#F7941D" opacity=".85"/>
+            <rect x="290" y="22" width="28" height="20" rx="3" fill="#2e8b57" opacity=".85"/>
+            <text x="0" y="56" font-size="8" fill="#888" font-family="Arial">0 km</text>
+            <text x="155" y="56" font-size="8" fill="#888" font-family="Arial" text-anchor="middle">9 km</text>
+            <text x="318" y="56" font-size="8" fill="#888" font-family="Arial" text-anchor="end">18 km</text>
+            <rect x="0" y="6" width="10" height="8" rx="2" fill="#2e8b57"/>
+            <text x="13" y="13" font-size="7.5" fill="#555" font-family="Arial">Good</text>
+            <rect x="52" y="6" width="10" height="8" rx="2" fill="#F7941D"/>
+            <text x="65" y="13" font-size="7.5" fill="#555" font-family="Arial">Average</text>
+            <rect x="122" y="6" width="10" height="8" rx="2" fill="#c0392b"/>
+            <text x="135" y="13" font-size="7.5" fill="#555" font-family="Arial">Poor</text>
+          </svg>
+        </div>
+      </div>
+      <div class="slbl">Defects Detected by AI</div>
+      <div class="deflist">
+        <div class="defitem"><div class="defkm">Km 5.1</div><div class="defdot" style="background:#c0392b"></div><div class="definfo"><div class="n">Pothole cluster</div><div class="d">High · Dashcam AI · 3 potholes</div></div><span class="badge bfail" style="flex-shrink:0">High</span></div>
+        <div class="defitem"><div class="defkm">Km 8.7</div><div class="defdot" style="background:#c0392b"></div><div class="definfo"><div class="n">Edge sloping</div><div class="d">High · Hammer test + AI</div></div><span class="badge bfail" style="flex-shrink:0">High</span></div>
+        <div class="defitem"><div class="defkm">Km 11.4</div><div class="defdot" style="background:#F7941D"></div><div class="definfo"><div class="n">Surface cracking</div><div class="d">Medium · AI + public report</div></div><span class="badge bpend" style="flex-shrink:0">Med</span></div>
+        <div class="defitem"><div class="defkm">Km 14.2</div><div class="defdot" style="background:#c0392b"></div><div class="definfo"><div class="n">Delamination</div><div class="d">High · Dashcam AI</div></div><span class="badge bfail" style="flex-shrink:0">High</span></div>
+      </div>
+      <div class="msg me" style="display:block;font-size:13px;margin-bottom:14px">❌ <strong>Road does not meet quality standards.</strong> Contractor notified. Re-inspection required within 30 days.</div>
+      <button class="btn bp" style="margin-bottom:10px" onclick="window.location.href='admin.html'">View in Admin Dashboard →</button>
+      <button class="btn bs" onclick="showScr('scrSession')">← Back to Session</button>
+    </div></div>
+    <div class="bot">Report ID: RPT-20240317-448 · Submitted to PWD Surat</div>
+  </div>
+
+</div><!-- /phone -->
+
+<script>
+// ── CLOCK ──
+setInterval(()=>{const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});},1000);
+
+// ── SCREEN ROUTER ──
+function showScr(id){document.querySelectorAll('.scr').forEach(s=>{s.classList.remove('on');s.style.display='none';});const s=document.getElementById(id);s.style.display='flex';s.classList.add('on');}
+
+// ── LOGIN ──
+function lSendOtp(){document.getElementById('lotpblk').style.display='block';document.getElementById('o0').focus();}
+function oi(el,idx){el.value=el.value.replace(/\D/g,'');if(el.value&&idx<5)document.getElementById('o'+(idx+1)).focus();const d=[0,1,2,3,4,5].every(i=>document.getElementById('o'+i).value);document.getElementById('lnext').disabled=!d;}
+function ok(e,idx){if(e.key==='Backspace'&&!e.target.value&&idx>0)document.getElementById('o'+(idx-1)).focus();}
+function showL(n){[1,2,3].forEach(i=>{const el=document.getElementById('l'+i);if(el)el.style.display=i===n?'block':'none';});}
+let scanned=false;
+function doScan(){
+  if(scanned)return;
+  const m=document.getElementById('fmsg');m.className='msg mi';m.style.display='block';m.textContent='Processing... hold still.';
+  document.getElementById('ftitle').textContent='Scanning...';document.getElementById('fsub').textContent='Matching against employee database';
+  setTimeout(()=>{scanned=true;document.getElementById('facebox').classList.add('ok');document.getElementById('ftitle').textContent='✔ Face verified';document.getElementById('fsub').textContent='Sh. Ramesh Sharma — GJ-PWD-2847';m.className='msg ms';m.textContent='Identity confirmed.';document.getElementById('lbtn').disabled=false;},2500);
+}
+function lSuccess(){const n=new Date();document.getElementById('ltime').textContent=n.toLocaleDateString('en-IN')+', '+n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});showL(3);}
+function startSession(){showScr('scrSession');initSession();}
+
+// ── ROAD GAME ──
+const canvas=document.getElementById('roadCanvas');
+const ctx=canvas.getContext('2d');
+canvas.width=375;canvas.height=220;
+
+let roadOffset=0;
+let carX=187; // center
+let targetCarX=187;
+const ROAD_CENTER=187;
+const LANE_W=55;
+const LANES=[-LANE_W,0,LANE_W]; // left, center, right
+
+// markers: {y, type, label, triggered}
+let markers=[];
+let sessionRunning=false;
+let sessionElapsed=0; // seconds
+let distCovered=0;
+let testsDone=0;
+let currentSpeed=45;
+let targetSpeed=45;
+
+// instruction engine
+const INSTRUCTIONS=[
+  {type:'speed',label:'40–50 km/h',icon:'🚗',pill:'ok',dialNum:'40',main:'Maintain 40–50 km/h',detail:'Drive steadily. Accelerometer recording roughness.'},
+  {type:'speed',label:'20–30 km/h',icon:'🐢',pill:'caution',dialNum:'20',main:'Reduce to 20–30 km/h',detail:'Low-speed roughness recording in progress.'},
+  {type:'speed',label:'60–70 km/h',icon:'🏎️',pill:'ok',dialNum:'60',main:'Increase to 60–70 km/h',detail:'High-speed surface test. Keep lane.'},
+  {type:'lane',label:'Move to Lane 2',icon:'↔️',pill:'caution',dialNum:'—',main:'Change to Lane 2',detail:'Inspect right lane. Move safely when clear.'},
+  {type:'lane',label:'Return to Lane 1',icon:'↩️',pill:'ok',dialNum:'—',main:'Return to Lane 1',detail:'Left lane inspection complete.'},
+  {type:'hammer',label:'Hammer Test — STOP',icon:'🔨',pill:'warn',dialNum:'0',main:'STOP — Hammer Test',detail:'Stop vehicle at marked location ahead.'},
+];
+let currentInstr=0;
+let instrQueue=[];
+let nextMarkerY=0;
+let upcomingItems=[];
+
+function buildQueue(){
+  // randomised queue ensuring full road coverage
+  const base=[0,2,1,5,3,0,5,2,4,1,5,0];
+  instrQueue=base.map(i=>INSTRUCTIONS[i]);
+  // shuffle slightly but keep hammer tests spread
+  for(let i=instrQueue.length-1;i>0;i--){
+    if(instrQueue[i].type!=='hammer'&&instrQueue[i-1].type!=='hammer'){
+      if(Math.random()<0.3){const t=instrQueue[i];instrQueue[i]=instrQueue[i-1];instrQueue[i-1]=t;}
+    }
+  }
+}
+
+function getNext3(){
+  return instrQueue.slice(currentInstr+1,currentInstr+4);
+}
+
+function renderUpcoming(){
+  const list=document.getElementById('upcomingList');
+  const next=getNext3();
+  const dists=['500 m','1.8 km','3.2 km'];
+  const classes=['red','orange',''];
+  list.innerHTML=next.map((instr,i)=>`
+    <div class="uitem ${classes[i]}">
+      <div class="udist">${dists[i]}</div>
+      <div class="utxt"><div class="t">${instr.icon} ${instr.main}</div><div class="s">${instr.detail}</div></div>
+    </div>`).join('');
+}
+
+function applyInstruction(instr){
+  // pill
+  const pill=document.getElementById('instrPill');
+  pill.className='instr-pill '+instr.pill;
+  document.getElementById('instrIcon').textContent=instr.icon;
+  document.getElementById('instrBig').textContent=instr.label;
+  document.getElementById('instrDetail').textContent=instr.detail;
+  // speed card
+  const dial=document.getElementById('sdial');
+  dial.className='sdial';
+  if(instr.pill==='warn') dial.classList.add('red');
+  else if(instr.pill==='caution') dial.classList.add('orange');
+  else dial.classList.add('green');
+  document.getElementById('sdialNum').textContent=instr.dialNum;
+  document.getElementById('sinstrMain').textContent=instr.main;
+  document.getElementById('sinstrDetail').textContent=instr.detail;
+  // target speed
+  if(instr.type==='speed'){
+    const parts=instr.label.match(/\d+/g);
+    targetSpeed=parts?parseInt(parts[0]):40;
+  } else if(instr.type==='hammer'){
+    targetSpeed=0;
+  }
+  // lane change
+  if(instr.type==='lane'){
+    if(instr.label.includes('2')) targetCarX=ROAD_CENTER+LANE_W;
+    else targetCarX=ROAD_CENTER;
+  }
+  if(instr.type==='hammer'){
+    setTimeout(()=>{if(sessionRunning)triggerHammer();},1200);
+  }
+  renderUpcoming();
+}
+
+function nextInstruction(){
+  currentInstr=(currentInstr+1)%instrQueue.length;
+  applyInstruction(instrQueue[currentInstr]);
+}
+
+// road draw
+function drawRoad(){
+  const W=375,H=220;
+  // sky/ground
+  ctx.fillStyle='#4a7c3f';ctx.fillRect(0,0,W,H);
+  // road
+  ctx.fillStyle='#555';ctx.fillRect(W/2-70,0,140,H);
+  // lane edges (white)
+  ctx.strokeStyle='white';ctx.lineWidth=2;ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(W/2-70,0);ctx.lineTo(W/2-70,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(W/2+70,0);ctx.lineTo(W/2+70,H);ctx.stroke();
+  // center dashes
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([20,16]);
+  ctx.beginPath();ctx.moveTo(W/2-23,0);ctx.lineTo(W/2-23,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(W/2+23,0);ctx.lineTo(W/2+23,H);ctx.stroke();
+  ctx.setLineDash([]);
+  // markers
+  markers.forEach(m=>{
+    const yPos=(m.y - roadOffset) % H;
+    const realY = yPos < 0 ? yPos + H : yPos;
+    if(realY<0||realY>H) return;
+    if(m.type==='hammer'){
+      ctx.fillStyle='#c0392b';
+      ctx.fillRect(W/2-70,realY-2,140,4);
+      ctx.fillStyle='white';ctx.font='bold 10px Arial';ctx.textAlign='center';
+      ctx.fillText('⛔ STOP',W/2,realY-6);
+    } else {
+      ctx.fillStyle='rgba(247,148,29,.7)';
+      ctx.fillRect(W/2-70,realY-1,140,2);
+    }
+  });
+  // car
+  carX+=(targetCarX-carX)*0.08;
+  // car body
+  const cx=carX,cy=H-55;
+  ctx.fillStyle='#154B8E';ctx.beginPath();
+  ctx.roundRect(cx-14,cy-20,28,36,4);ctx.fill();
+  ctx.fillStyle='#74b9ff';ctx.fillRect(cx-11,cy-16,22,12);// windshield
+  ctx.fillStyle='#F7941D';// headlights
+  ctx.fillRect(cx-12,cy+12,6,4);ctx.fillRect(cx+6,cy+12,6,4);
+  // wheels
+  ctx.fillStyle='#222';
+  [[cx-15,cy-10],[cx+9,cy-10],[cx-15,cy+8],[cx+9,cy+8]].forEach(([wx,wy])=>{ctx.beginPath();ctx.arc(wx+3,wy+3,5,0,Math.PI*2);ctx.fill();});
+  // speed overlay
+  ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.roundRect(W/2+36,H-34,34,22,4);ctx.fill();
+  ctx.fillStyle='white';ctx.font='bold 12px Arial';ctx.textAlign='center';
+  ctx.fillText(Math.round(currentSpeed)+' km/h',W/2+53,H-19);
+  ctx.textAlign='left';
+}
+
+function gameLoop(){
+  if(!sessionRunning){requestAnimationFrame(gameLoop);return;}
+  roadOffset+=currentSpeed/360; // speed affects scroll speed
+  // smooth speed
+  currentSpeed+=(targetSpeed-currentSpeed)*0.05;
+  // check markers
+  markers.forEach(m=>{
+    const relY=m.y-roadOffset;
+    if(!m.triggered && relY>0 && relY<40){
+      m.triggered=true;
+      nextInstruction();
+    }
+  });
+  // spawn new markers
+  const lastM=markers[markers.length-1];
+  if(!lastM || (roadOffset + 300 - lastM.y) > 200 + Math.random()*180){
+    const instr=instrQueue[(currentInstr+markers.length)%instrQueue.length];
+    markers.push({y:roadOffset+350,type:instr.type,triggered:false});
+  }
+  drawRoad();
+  requestAnimationFrame(gameLoop);
+}
+
+// session timer
+let sessionTimer=null;
+function initSession(){
+  buildQueue();
+  applyInstruction(instrQueue[0]);
+  renderUpcoming();
+  markers=[];
+  roadOffset=0;distCovered=0;testsDone=0;sessionElapsed=0;
+  targetCarX=ROAD_CENTER;carX=ROAD_CENTER;
+  currentSpeed=0;targetSpeed=45;
+  sessionRunning=true;
+  requestAnimationFrame(gameLoop);
+  sessionTimer=setInterval(()=>{
+    sessionElapsed++;
+    distCovered+=(currentSpeed/3600);
+    document.getElementById('stDist').textContent=distCovered.toFixed(1);
+    document.getElementById('stSpd').textContent=Math.round(currentSpeed);
+    document.getElementById('stTime').textContent=Math.floor(sessionElapsed/60);
+    document.getElementById('stTests').textContent=testsDone;
+  },1000);
+  initAccel();
+}
+
+function showResults(){sessionRunning=false;if(sessionTimer)clearInterval(sessionTimer);showScr('scrResults');}
+
+// ── ACCELEROMETER ──
+const acData=[];
+let acCtx=null,acRaf=null,fakeT=0;
+function initAccel(){
+  const c=document.getElementById('aC');if(!c)return;
+  acCtx=c.getContext('2d');c.width=343;c.height=60;
+  if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+    DeviceMotionEvent.requestPermission().then(r=>{if(r==='granted')window.addEventListener('devicemotion',onMot);}).catch(()=>startFake());
+  } else if('ondevicemotion' in window){window.addEventListener('devicemotion',onMot);}
+  else{startFake();}
+  drawAC();
+}
+function onMot(e){const a=e.accelerationIncludingGravity;if(!a)return;const m=Math.abs(Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2)-9.8);acData.push(m);if(acData.length>90)acData.shift();}
+function startFake(){setInterval(()=>{
+  fakeT+=0.12;
+  // roughness varies with speed — faster = more vibration
+  const speedFactor=currentSpeed/50;
+  const base=(0.8+Math.sin(fakeT)*0.6)*speedFactor;
+  const spike=Math.random()<0.07?Math.random()*5*speedFactor:0;
+  acData.push(Math.max(0,base+spike+Math.random()*0.3));
+  if(acData.length>90)acData.shift();
+  const avg=acData.reduce((a,b)=>a+b,0)/acData.length;
+  const iri=(avg*1.6+1.2).toFixed(1);
+  const el=document.getElementById('iriVal');if(el)el.textContent='IRI: '+iri;
+},120);}
+function drawAC(){
+  acRaf=requestAnimationFrame(drawAC);
+  if(!acCtx||acData.length<2)return;
+  const W=343,H=60;acCtx.clearRect(0,0,W,H);
+  acCtx.beginPath();
+  const step=W/(acData.length-1);
+  acData.forEach((v,i)=>{const x=i*step;const y=H-Math.min(v/7,1)*H*.88-3;i===0?acCtx.moveTo(x,y):acCtx.lineTo(x,y);});
+  const g=acCtx.createLinearGradient(0,0,W,0);
+  g.addColorStop(0,'#2e8b57');g.addColorStop(.5,'#F7941D');g.addColorStop(1,'#c0392b');
+  acCtx.strokeStyle=g;acCtx.lineWidth=1.8;acCtx.lineJoin='round';acCtx.stroke();
+  acCtx.lineTo(W,H);acCtx.lineTo(0,H);acCtx.closePath();
+  const fg=acCtx.createLinearGradient(0,0,W,0);
+  fg.addColorStop(0,'rgba(46,139,87,.12)');fg.addColorStop(.5,'rgba(247,148,29,.12)');fg.addColorStop(1,'rgba(192,57,43,.12)');
+  acCtx.fillStyle=fg;acCtx.fill();
+}
+
+// ── HAMMER ──
+let hp=0,hs=0,hr=null,hcOpen=false,hammerCount=0;
+function triggerHammer(){
+  hammerCount++;
+  document.getElementById('hTestNum').textContent=hammerCount;
+  const now=new Date();document.getElementById('hTime').textContent=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  // random GPS coords near road
+  const lat=(21.1702+Math.random()*0.04).toFixed(4);
+  const lng=(72.8311+Math.random()*0.08).toFixed(4);
+  document.getElementById('hCoords').textContent=lat+'° N, '+lng+'° E · ±3m';
+  hp=0;hs=0;hr=null;hcOpen=false;
+  document.getElementById('hstrkNum').textContent='0';
+  document.getElementById('hpcnt').textContent='0 / 3 photos';
+  document.getElementById('hcamLbl').textContent='Tap to open camera';
+  document.getElementById('hcapbtn').style.display='none';
+  document.getElementById('hcam').style.background='#1a1a1a';
+  document.getElementById('hsubbtn').disabled=true;
+  document.getElementById('hsubmsg').style.display='none';
+  document.getElementById('hsbtn').disabled=false;
+  ['hr1','hr2','hr3'].forEach(id=>document.getElementById(id).className='rbtn');
+  document.getElementById('hammerModal').classList.add('on');
+}
+function closeHammer(){document.getElementById('hammerModal').classList.remove('on');targetSpeed=40;}
+function hCamTap(){if(hcOpen)return;hcOpen=true;document.getElementById('hcamLbl').textContent='Camera active — tap to capture';document.getElementById('hcapbtn').style.display='block';document.getElementById('hcam').style.background='#0a0a0a';}
+function hCapture(e){e&&e.stopPropagation();if(!hcOpen||hp>=3)return;hp++;document.getElementById('hpcnt').textContent=hp+' / 3 photos';if(hp>=3){document.getElementById('hcamLbl').textContent='✔ 3 photos captured';document.getElementById('hcapbtn').style.display='none';}hCheck();}
+function hAddStrike(){if(hs>=3)return;hs++;document.getElementById('hstrkNum').textContent=hs;if(hs>=3)document.getElementById('hsbtn').disabled=true;hCheck();}
+function hUndoStrike(){if(hs<=0)return;hs--;document.getElementById('hstrkNum').textContent=hs;document.getElementById('hsbtn').disabled=false;hCheck();}
+function hPick(r){hr=r;document.getElementById('hr1').className='rbtn'+(r==='good'?' sg':'');document.getElementById('hr2').className='rbtn'+(r==='avg'?' sa':'');document.getElementById('hr3').className='rbtn'+(r==='bad'?' sb':'');hCheck();}
+function hCheck(){document.getElementById('hsubbtn').disabled=!(hp>=3&&hs>=3&&hr);}
+function hSubmit(){testsDone++;document.getElementById('stTests').textContent=testsDone;document.getElementById('hsubmsg').style.display='block';document.getElementById('hsubbtn').disabled=true;document.getElementById('hsubbtn').textContent='✔ Submitted';setTimeout(()=>{closeHammer();targetSpeed=40;},1500);}
+</script>
+</body>
+</html>

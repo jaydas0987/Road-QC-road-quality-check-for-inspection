@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RQIS — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans',Arial,sans-serif;background:#f0f4f8;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{background:#154B8E;color:white;font-size:12px;padding:5px 20px;display:flex;justify-content:space-between;align-items:center;}
+.topbar a{color:#aad4ff;text-decoration:none;}
+.header{background:white;border-bottom:4px solid #F7941D;padding:12px 20px;display:flex;align-items:center;gap:14px;}
+.header h1{font-size:17px;font-weight:600;color:#154B8E;}
+.header p{font-size:11px;color:#666;}
+.nav{background:#154B8E;padding:0 20px;display:flex;gap:2px;overflow-x:auto;}
+.nav a{color:rgba(255,255,255,.85);text-decoration:none;font-size:13px;padding:10px 16px;display:block;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer;}
+.nav a.on,.nav a:hover{background:rgba(255,255,255,.1);border-bottom-color:#F7941D;color:white;}
+.body{display:flex;flex:1;}
+.sidebar{width:200px;background:white;border-right:1px solid #dde2e8;flex-shrink:0;}
+.si{padding:12px 16px;font-size:13px;cursor:pointer;border-left:3px solid transparent;color:#444;display:flex;align-items:center;gap:8px;}
+.si:hover{background:#f5f7fa;}
+.si.on{border-left-color:#154B8E;background:#eef2fa;color:#154B8E;font-weight:600;}
+.main{flex:1;overflow-y:auto;}
+.page{display:none;padding:24px;}
+.page.on{display:block;}
+footer{background:#1a1a1a;color:#aaa;text-align:center;font-size:11px;padding:10px;}
+/* stats */
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.scard{background:white;border:1px solid #dde2e8;border-top:3px solid #154B8E;border-radius:4px;padding:16px;}
+.scard.o{border-top-color:#F7941D;} .scard.g{border-top-color:#2e8b57;} .scard.r{border-top-color:#c0392b;}
+.scard .v{font-size:28px;font-weight:700;color:#154B8E;}
+.scard.o .v{color:#c05000;} .scard.g .v{color:#1a6b3a;} .scard.r .v{color:#8b0000;}
+.scard .l{font-size:12px;color:#666;margin-top:4px;}
+/* table */
+.shdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.stl{font-size:15px;font-weight:600;color:#154B8E;}
+.badd{background:#154B8E;color:white;border:none;border-radius:4px;padding:8px 16px;font-size:13px;font-family:inherit;cursor:pointer;font-weight:500;}
+.badd:hover{background:#0f3a6e;}
+table{width:100%;border-collapse:collapse;background:white;border:1px solid #dde2e8;font-size:13px;}
+thead{background:#f5f7fa;}
+th{padding:10px 14px;text-align:left;font-weight:600;color:#444;font-size:12px;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #dde2e8;}
+td{padding:10px 14px;border-bottom:1px solid #eef1f4;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#f9fafb;}
+.act{color:#154B8E;font-size:12px;cursor:pointer;margin-right:10px;}
+.act:hover{text-decoration:underline;}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+.bp{background:#fff3e0;color:#c05000;} .ba{background:#e8f0fb;color:#154B8E;} .bd{background:#e8f9f0;color:#1a6b3a;} .bf{background:#fde8e8;color:#8b0000;}
+/* form */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.fg{margin-bottom:0;}
+.fg.full{grid-column:1/-1;}
+.fg label,.field label{display:block;font-size:13px;font-weight:500;color:#333;margin-bottom:5px;}
+.fg input,.fg select,.fg textarea,.field input,.field select{border:1px solid #c8d0da;border-radius:4px;padding:9px 12px;font-size:14px;font-family:inherit;outline:none;width:100%;background:white;}
+.fg input:focus,.fg select:focus{border-color:#154B8E;box-shadow:0 0 0 2px rgba(21,75,142,.12);}
+.fcard{background:white;border:1px solid #dde2e8;border-radius:4px;padding:20px;margin-bottom:20px;}
+.fcard h3{font-size:14px;font-weight:600;color:#154B8E;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #eef1f4;}
+.brow{display:flex;gap:10px;margin-top:20px;}
+.bpri{background:#154B8E;color:white;border:none;border-radius:4px;padding:10px 24px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;}
+.bsec{background:white;border:1px solid #c8d0da;color:#555;border-radius:4px;padding:10px 20px;font-size:14px;font-family:inherit;cursor:pointer;}
+.mph{background:#d4e3c3;border:1px solid #b0c890;border-radius:4px;height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#4a6a2a;font-size:13px;}
+/* results */
+.rrow{display:flex;align-items:center;gap:12px;padding:12px 14px;background:white;border:1px solid #dde2e8;border-radius:4px;margin-bottom:10px;}
+.rscore{width:54px;height:54px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0;border:3px solid;}
+.sg2{border-color:#2e8b57;color:#1a6b3a;background:#f0f9f4;} .sa2{border-color:#F7941D;color:#c05000;background:#fff8f0;} .sb2{border-color:#c0392b;color:#8b0000;background:#fdf0f0;}
+.pbar{height:6px;background:#eef1f4;border-radius:3px;margin-top:6px;overflow:hidden;}
+.pfill{height:100%;border-radius:3px;}
+.req{color:#c0392b;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span>Government of India · Ministry of Road Transport &amp; Highways · RQIS Admin Portal</span>
+  <a href="index.html">← Back to Home</a>
+</div>
+<div class="header">
+  <svg width="44" height="44" viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20" fill="#154B8E" stroke="#F7941D" stroke-width="1.5"/><circle cx="22" cy="22" r="12" fill="none" stroke="white" stroke-width=".8"/><circle cx="22" cy="22" r="2.5" fill="white"/></svg>
+  <div><h1>RQIS Admin Dashboard</h1><p>Road Quality Inspection System · PWD Surat District &nbsp;|&nbsp; Logged in: <strong>Supt. Engineer R.K. Patel</strong></p></div>
+</div>
+<div class="nav">
+  <a class="on" onclick="go(this,'p-overview')">Dashboard</a>
+  <a onclick="go(this,'p-addroad')">Add Road</a>
+  <a onclick="go(this,'p-schedule')">Schedule</a>
+  <a onclick="go(this,'p-results')">Results</a>
+  <a onclick="go(this,'p-officers')">Officers</a>
+  <a href="citizen.html" style="margin-left:auto">Public Portal ↗</a>
+</div>
+<div class="body">
+  <div class="sidebar">
+    <div class="si on" onclick="goS(this,'p-overview')">📊 Overview</div>
+    <div class="si" onclick="goS(this,'p-addroad')">➕ Add New Road</div>
+    <div class="si" onclick="goS(this,'p-schedule')">📅 Schedule</div>
+    <div class="si" onclick="goS(this,'p-results')">📋 Results</div>
+    <div class="si" onclick="goS(this,'p-officers')">👤 Officers</div>
+  </div>
+  <div class="main">
+
+    <div class="page on" id="p-overview">
+      <div class="sgrid">
+        <div class="scard"><div class="v">24</div><div class="l">Roads Registered</div></div>
+        <div class="scard o"><div class="v">7</div><div class="l">Pending Inspection</div></div>
+        <div class="scard g"><div class="v">14</div><div class="l">Passed</div></div>
+        <div class="scard r"><div class="v">3</div><div class="l">Failed / Flagged</div></div>
+      </div>
+      <div class="shdr"><div class="stl">Recent Inspections</div><button class="badd" onclick="goS(document.querySelectorAll('.si')[2],'p-schedule')">+ Schedule New</button></div>
+      <table>
+        <thead><tr><th>Road Name</th><th>Length</th><th>Officer</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><strong>NH-48 Bypass</strong><br><span style="font-size:11px;color:#888">Surat–Hazira, 4-lane</span></td><td>18.0 km</td><td>R. Sharma</td><td>17 Mar 2024</td><td><span class="badge ba">In Progress</span></td><td><span class="act" onclick="goS(document.querySelectorAll('.si')[3],'p-results')">View</span></td></tr>
+          <tr><td><strong>SH-6 Extension</strong><br><span style="font-size:11px;color:#888">Udhna–Sachin</span></td><td>8.4 km</td><td>M. Patel</td><td>15 Mar 2024</td><td><span class="badge bd">Passed</span></td><td><span class="act" onclick="goS(document.querySelectorAll('.si')[3],'p-results')">Report</span></td></tr>
+          <tr><td><strong>Ring Road Ph-3</strong><br><span style="font-size:11px;color:#888">Dumas–Vesu, 6-lane</span></td><td>12.2 km</td><td>K. Desai</td><td>14 Mar 2024</td><td><span class="badge bf">Failed</span></td><td><span class="act" onclick="goS(document.querySelectorAll('.si')[3],'p-results')">Report</span></td></tr>
+          <tr><td><strong>Udhna Bypass</strong></td><td>5.8 km</td><td>R. Sharma</td><td>20 Mar 2024</td><td><span class="badge bp">Scheduled</span></td><td><span class="act" onclick="goS(document.querySelectorAll('.si')[1],'p-addroad')">Edit</span></td></tr>
+          <tr><td><strong>Airport Road</strong></td><td>6.1 km</td><td>—</td><td>—</td><td><span class="badge bp">Not Assigned</span></td><td><span class="act" onclick="goS(document.querySelectorAll('.si')[2],'p-schedule')">Assign</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="page" id="p-addroad">
+      <div class="stl" style="margin-bottom:20px">Add New Road for Inspection</div>
+      <div class="fcard"><h3>Road Details</h3>
+        <div class="fgrid">
+          <div class="fg"><label>Road Name / ID <span class="req">*</span></label><input type="text" placeholder="e.g. NH-48 Surat Bypass"></div>
+          <div class="fg"><label>Road Type <span class="req">*</span></label><select><option>Select...</option><option>National Highway</option><option>State Highway</option><option>District Road</option><option>Urban Road</option></select></div>
+          <div class="fg"><label>Total Length (km) <span class="req">*</span></label><input type="text" placeholder="18.5"></div>
+          <div class="fg"><label>Number of Lanes</label><select><option>2-lane</option><option>4-lane</option><option>6-lane</option></select></div>
+          <div class="fg full"><label>Start GPS Coordinates <span class="req">*</span></label><input type="text" placeholder="21.1702° N, 72.8311° E"></div>
+          <div class="fg full"><label>End GPS Coordinates <span class="req">*</span></label><input type="text" placeholder="21.2045° N, 72.9010° E"></div>
+          <div class="fg full"><label>GPS Map (click to mark start &amp; end points)</label><div class="mph"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Tap to mark road on map</span><span style="font-size:11px;opacity:.7">(Map integration placeholder)</span></div></div>
+          <div class="fg full"><label>Description / Landmarks</label><textarea style="border:1px solid #c8d0da;border-radius:4px;padding:9px 12px;font-size:14px;font-family:inherit;width:100%;resize:vertical;min-height:72px" placeholder="From / To, major junctions, landmarks..."></textarea></div>
+        </div>
+      </div>
+      <div class="fcard"><h3>Inspection Parameters</h3>
+        <div class="fgrid">
+          <div class="fg"><label>Inspection Laps <span class="req">*</span></label><select><option>3 laps</option><option>2 laps</option><option>4 laps</option></select></div>
+          <div class="fg"><label>Hammer Tests per Lap</label><select><option>5 tests (random GPS)</option><option>3 tests</option><option>7 tests</option></select></div>
+          <div class="fg"><label>Max Speed Range</label><select><option>50–60 km/h (urban)</option><option>70–80 km/h (highway)</option><option>30–40 km/h (slow zone)</option></select></div>
+          <div class="fg"><label>Priority Level</label><select><option>High</option><option>Medium</option><option>Low</option></select></div>
+        </div>
+      </div>
+      <div class="brow">
+        <button class="bpri" onclick="alert('Road saved! Go to Schedule to assign an officer.')">Save Road</button>
+        <button class="bsec" onclick="goS(document.querySelectorAll('.si')[0],'p-overview')">Cancel</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-schedule">
+      <div class="stl" style="margin-bottom:20px">Schedule Inspection</div>
+      <div class="fcard"><h3>Road &amp; Officer Assignment</h3>
+        <div class="fgrid">
+          <div class="fg"><label>Road <span class="req">*</span></label><select><option>Select road...</option><option>NH-48 Bypass (18 km)</option><option>SH-6 Extension (8.4 km)</option><option>Ring Road Ph-3 (12.2 km)</option><option>Airport Road (6.1 km)</option><option>Udhna Bypass (5.8 km)</option></select></div>
+          <div class="fg"><label>Primary Officer <span class="req">*</span></label><select><option>Select officer...</option><option>Sh. Ramesh Sharma (GJ-PWD-2847)</option><option>Sh. Manoj Patel (GJ-PWD-1923)</option><option>Sh. Kamlesh Desai (GJ-PWD-3301)</option></select></div>
+          <div class="fg"><label>Second Officer (optional)</label><select><option>None (single inspector)</option><option>Sh. Ramesh Sharma</option><option>Sh. Manoj Patel</option></select></div>
+          <div class="fg"><label>Inspection Date <span class="req">*</span></label><input type="date" value="2024-03-20"></div>
+          <div class="fg"><label>Start Time</label><input type="time" value="10:00"></div>
+          <div class="fg"><label>Estimated Duration</label><input type="text" value="~3.5 hours" readonly style="background:#f5f7fa;color:#888"></div>
+        </div>
+      </div>
+      <div class="fcard"><h3>Pre-Inspection Checklist</h3>
+        <div style="font-size:13px;line-height:2.4">
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:400"><input type="checkbox"> Road is newly constructed / not yet commissioned</label>
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:400"><input type="checkbox"> No traffic on road — confirmed clear</label>
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:400"><input type="checkbox"> No rain expected (weather confirmed)</label>
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:400"><input type="checkbox"> Dashcam device assigned and tested</label>
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:400"><input type="checkbox"> Officer notified and confirmed</label>
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:400"><input type="checkbox"> Second inspector scheduled with minimum 2-hour gap</label>
+        </div>
+      </div>
+      <div class="brow">
+        <button class="bpri" onclick="alert('Inspection scheduled! Officer will be notified via the Inspector App.')">Confirm &amp; Schedule</button>
+        <button class="bsec" onclick="goS(document.querySelectorAll('.si')[0],'p-overview')">Cancel</button>
+      </div>
+    </div>
+
+    <div class="page" id="p-results">
+      <div class="stl" style="margin-bottom:16px">Inspection Results</div>
+      <div class="rrow">
+        <div class="rscore sa2">72</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:600">NH-48 Surat Bypass</div><div style="font-size:12px;color:#777;margin-top:2px">17 Mar · R. Sharma · 3 laps · 15 tests</div><div class="pbar"><div class="pfill" style="width:72%;background:#F7941D"></div></div></div>
+        <span class="badge ba">In Review</span>
+      </div>
+      <div class="rrow">
+        <div class="rscore sg2">88</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:600">SH-6 Extension</div><div style="font-size:12px;color:#777;margin-top:2px">15 Mar · M. Patel · 3 laps · 12 tests</div><div class="pbar"><div class="pfill" style="width:88%;background:#2e8b57"></div></div></div>
+        <span class="badge bd">Passed</span>
+      </div>
+      <div class="rrow">
+        <div class="rscore sb2">41</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:600">Ring Road Ph-3</div><div style="font-size:12px;color:#777;margin-top:2px">14 Mar · K. Desai · 3 laps · 18 tests</div><div class="pbar"><div class="pfill" style="width:41%;background:#c0392b"></div></div></div>
+        <span class="badge bf">Failed</span>
+      </div>
+      <div style="margin-top:20px">
+        <div class="stl" style="margin-bottom:10px">Ring Road Ph-3 — Flagged Defects</div>
+        <table>
+          <thead><tr><th>Location</th><th>Defect Type</th><th>Severity</th><th>Detected By</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>Km 2.4</td><td>Pothole cluster</td><td><span class="badge bf">High</span></td><td>Dashcam AI</td><td><span class="act">Flag Contractor</span></td></tr>
+            <tr><td>Km 5.1</td><td>Surface cracking</td><td><span class="badge ba">Medium</span></td><td>AI + Public report</td><td><span class="act">View Evidence</span></td></tr>
+            <tr><td>Km 8.7</td><td>Edge sloping</td><td><span class="badge bf">High</span></td><td>Hammer test</td><td><span class="act">Flag Contractor</span></td></tr>
+            <tr><td>Km 11.0</td><td>Delamination</td><td><span class="badge bf">High</span></td><td>Dashcam AI</td><td><span class="act">View Evidence</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:16px;background:#fde8e8;border:1px solid #f5c6c6;border-left:4px solid #c0392b;border-radius:4px;padding:12px 14px;font-size:13px;color:#8b0000;">
+        ❌ <strong>Ring Road Ph-3 failed inspection.</strong> Contractor (Shiv Construction Pvt. Ltd.) has been notified automatically. Re-inspection required within 30 days. Penalty clause activated.
+      </div>
+    </div>
+
+    <div class="page" id="p-officers">
+      <div class="shdr"><div class="stl">Registered Officers</div><button class="badd">+ Add Officer</button></div>
+      <table>
+        <thead><tr><th>Name</th><th>Employee ID</th><th>Designation</th><th>Inspections Done</th><th>Last Active</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Sh. Ramesh Sharma</strong></td><td>GJ-PWD-2847</td><td>Junior Engineer</td><td>12</td><td>Today</td><td><span class="badge ba">Active</span></td></tr>
+          <tr><td><strong>Sh. Manoj Patel</strong></td><td>GJ-PWD-1923</td><td>Asst. Engineer</td><td>18</td><td>15 Mar</td><td><span class="badge ba">Active</span></td></tr>
+          <tr><td><strong>Sh. Kamlesh Desai</strong></td><td>GJ-PWD-3301</td><td>Junior Engineer</td><td>9</td><td>10 Mar</td><td><span class="badge bd">On Leave</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+<footer>© 2024 Ministry of Road Transport &amp; Highways · RQIS v1.0 · Designed &amp; Developed by NIC</footer>
+<script>
+function go(el,pid){
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('on'));el.classList.add('on');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById(pid).classList.add('on');
+  const map={'p-overview':0,'p-addroad':1,'p-schedule':2,'p-results':3,'p-officers':4};
+  document.querySelectorAll('.si').forEach(s=>s.classList.remove('on'));
+  const idx=map[pid];if(idx!==undefined)document.querySelectorAll('.si')[idx].classList.add('on');
+}
+function goS(el,pid){
+  document.querySelectorAll('.si').forEach(s=>s.classList.remove('on'));if(el)el.classList.add('on');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById(pid).classList.add('on');
+  const map={'p-overview':0,'p-addroad':1,'p-schedule':2,'p-results':3,'p-officers':4};
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('on'));
+  const idx=map[pid];if(idx!==undefined)document.querySelectorAll('.nav a')[idx].classList.add('on');
+}
+</script>
+</body>
+</html>
